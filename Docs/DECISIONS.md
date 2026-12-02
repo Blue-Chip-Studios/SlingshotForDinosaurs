@@ -380,3 +380,16 @@ Verified in a Studio playtest: every claim path (playtime, Index, group chest, d
 - **Automatic weekend luck** (`WeatherConfig.Weekend`): server luck x2 from Saturday 00:00 to Monday 00:00 UTC, multiplied with admin/Mythic luck. The HUD chip reads "WEEKEND LUCK x2 · ends in ..." and an announcement fires when it starts. The Mythic blessing now checks admin luck only (`WeatherServer:GetAdminLuck`) so it still triggers on weekends.
 - Notification messages could not be created: neither the `.env` key nor the Studio Assistant has `universe.notification-string:write`. `Tools/create_notifications.sh` creates all three once the key has it.
 - Notification messages created via the API once the key had `universe.notification-string:write` (all experiences): DailyReady 546087a3-…, ParkFull f84c0224-…, NewExclusive 2962c38d-…
+
+## 116. Launch QA pass: phones, tablets, popups, sound (2026-12-02)
+
+Fresh-save playthrough plus Galaxy A06, iPhone 13, iPhone 17 Pro and iPad 10th gen in the Device Simulator.
+- **UI scale ignored the top bar/safe area:** `UI.UpdateScale` used the full viewport, so on phones every screen was laid out ~17% taller than the usable area (the Shop ran off the bottom on a Galaxy A06). It now subtracts `GuiService:GetGuiInset()` and publishes `UI.RootSize`. Modals shrink to fit it, the left menu scales down to stay above the cash readout, and the right column wraps into a second column instead of covering the touch jump button.
+- **Progressive HUD:** new players see Shop, Rewards, Index, Gifts. Quests and the limited-dino offer appear after the first catch; Passes, Invite/Group, Storm and Reroll after the tutorial; Rebirth at half the Volcano distance.
+- **Popup pacing:** all automatic popups (favourite, group, notification opt-in, starter pack, daily reward, friends) share one slot: never mid-launch and at most one every 2 minutes. New players get the daily reward right after the tutorial; a one-per-session Friends nudge at 25+ launches while they've invited nobody.
+- **Catch card:** routine repeat catches close after 2.5s (was 6s); new Index, mutated and Rare+ catches keep 6s.
+- **Bug:** pressing F on a training pad fired the slingshot. F now trains on a pad, and launching is blocked while on one.
+- **Sound:** Perfect bounce now louder than Good/OK (0.8 vs 0.55); no extra roar on Mythic and a softer fanfare (fewer stacked sounds); your own catches no longer play the "someone caught" ping and others' pings are limited to one per 3s; training tick every 3s at 0.15.
+- **Events:** a "METEOR STORM IN 1 MINUTE!" announcement before each weather event.
+- **Products:** all 36 products and 6 passes verified on Roblox (for sale, price matches config, image set). The limited-dino product was renamed "Limited Dino" (it was "Celestial Raptor", which would be wrong after the rotation changes).
+- Still open: flight has no wind sound and the charge sound doesn't rise; there is no SFX-only mute.

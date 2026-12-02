@@ -30,6 +30,7 @@ local AnalyticsServer = require(ServerStorage.ServerModules.AnalyticsServer)
 local tOverride: { sType: string, nEndsAt: number }? = nil
 local nLuck, nLuckEndsAt = 1, 0
 local sLastWeather = "Clear"
+local nWarnedFor = 0 -- NextWeatherAt the 1-minute warning was sent for
 local oAnnounce
 
 local function Now(): number
@@ -129,6 +130,11 @@ function mWeather.Update(self)
     Workspace:SetAttribute("WeatherEndsAt", nEndsAt)
     Workspace:SetAttribute("NextWeather", sNext)
     Workspace:SetAttribute("NextWeatherAt", nNextAt)
+    -- One-minute warning so players stay for the next event instead of leaving just before it.
+    if sType == "Clear" and nNextAt > 0 and nNextAt - nNow <= 60 and nNextAt ~= nWarnedFor and WeatherConfig.Events[sNext] then
+        nWarnedFor = nNextAt
+        oAnnounce:FireAllClients({ Text = `{WeatherConfig.Events[sNext].Name:upper()} IN 1 MINUTE! Rare mutations incoming!`, Kind = "Event" })
+    end
     if nNow >= nLuckEndsAt and nLuck ~= 1 then
         nLuck = 1
         Workspace:SetAttribute("ServerLuck", 1)

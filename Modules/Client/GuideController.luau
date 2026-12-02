@@ -77,15 +77,19 @@ local function CurrentGoal(): (string, Vector3?)
     return "", nil
 end
 
+local nLastCatchPing = 0
 local mGuide = Module()
 
 function mGuide.PreloadAsync(self)
     Remote:GetEvent("Announcement"):OnClientEvent(function(t)
         Announce(t.Text, t.Kind, t.Mutation)
-        if t.Kind == "Event" or t.Kind == "Mythic" then
+        -- Your own catch already has its reveal sounds; other players' catches ping at most every 3s.
+        local bMine = t.UserId == Players.LocalPlayer.UserId
+        if (t.Kind == "Event" or t.Kind == "Mythic") and not bMine then
             SoundController:Play("Event")
-        elseif t.Kind == "Catch" then
-            SoundController:Play("Perfect")
+        elseif t.Kind == "Catch" and not bMine and os.clock() - nLastCatchPing > 3 then
+            nLastCatchPing = os.clock()
+            SoundController:Play("Perfect", 1, 0.5)
         end
     end)
     Remote:GetEvent("PurchaseResult"):OnClientEvent(function(t)

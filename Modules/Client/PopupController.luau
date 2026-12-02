@@ -1,11 +1,14 @@
 --[[
     PopupController
     ---------------
-    Opens a screen on its own at the right moment, once the player is idle (never mid-launch):
-      * Daily reward: on join, for returning players whose reward is ready, so the streak is
-        the first thing they see (the main "come back tomorrow" hook).
+    Opens a screen on its own at the right moment. Every popup waits for the shared idle slot
+    (SocialController:WaitUntilIdle: never mid-launch, and at most one popup every 2 minutes):
+      * Daily reward: on join for returning players whose reward is ready, and for new players
+        right after the tutorial ends (their first claim shows "come back tomorrow for X").
       * Starter pack: once per session, for at most MonetizationConfig.StarterOffer.MaxSessions
-        sessions, after AfterLaunches launches (around the first upgrade), until bought.
+        sessions, after AfterLaunches launches, until bought.
+      * Friends: once per session after FriendsAfterLaunches launches, while the player has
+        invited nobody yet (invite rewards for both players).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +17,7 @@ local RunService = game:GetService("RunService")
 local Module = require(ReplicatedStorage.Shared.Module)
 local Remote = require(ReplicatedStorage.BCDKShared.Remote)
 local MonetizationConfig = require(ReplicatedStorage.Config.MonetizationConfig)
+local AnalyticsConfig = require(ReplicatedStorage.Config.AnalyticsConfig)
 local QuestPicker = require(ReplicatedStorage.Shared.QuestPicker)
 local DataClient = require(ReplicatedStorage.ClientModules.DataClient)
 local SocialController = require(ReplicatedStorage.ClientModules.SocialController)
@@ -21,6 +25,7 @@ local Store = require(ReplicatedStorage.BCDKClient.LMGui.Store)
 local peek = require(ReplicatedStorage.Packages.fusion).peek
 
 local V = Store.Values
+local FRIENDS_AFTER_LAUNCHES = 25
 
 local mPopup = Module()
 
@@ -31,32 +36,51 @@ local function OpenWhenIdle(sModal: string): boolean
     return true
 end
 
+local function DailyReady(): boolean
+    return DataClient:Get("LastDailyDay") ~= QuestPicker.Today()
+end
+
+local function TutorialDone(): boolean
+    return (DataClient:Get("FTUEStep") or 0) >= AnalyticsConfig.OnboardingSteps.FirstUpgrade
+end
+
 function mPopup.StartAsync(self)
     while not peek(V.DataLoaded) do
         task.wait(0.5)
     end
 
-    -- Daily reward on join (returning players only: new players are in the tutorial).
-    task.spawn(function()
-        task.wait(4)
-        if (DataClient:Get("TotalLaunches") or 0) > 0 and DataClient:Get("LastDailyDay") ~= QuestPicker.Today() then
-            OpenWhenIdle("Rewards")
-        end
-    end)
+    -- Daily reward: returning players on join; new players once the tutorial is done.
+    local bDailyShown = false
+    local function TryDaily()
+        if bDailyShown or not DailyReady() then return end
+        local bReturning = (DataClient:Get("TotalLaunches") or 0) > 0 and TutorialDone()
+        if not bReturning then return end
+        bDailyShown = true
+        if not OpenWhenIdle("Rewards") then bDailyShown = false end
+    end
+    task.delay(4, TryDaily)
+    DataClient:Changed("FTUEStep", function() task.spawn(TryDaily) end)
 
     -- Starter pack popup.
     local tCfg = MonetizationConfig.StarterOffer
     local tProduct = MonetizationConfig.Products.StarterPack
-    local bShown = false
+    local bStarterShown = false
+    -- Friends nudge.
+    local bFriendsShown = false
     DataClient:Changed("TotalLaunches", function(iLaunches)
-        if bShown or (iLaunches or 0) < tCfg.AfterLaunches then return end
-        if DataClient:Get("StarterPackBought") or (DataClient:Get("StarterOfferShown") or 0) >= tCfg.MaxSessions then return end
-        if tProduct.Id == 0 and not RunService:IsStudio() then return end
-        bShown = true
-        if OpenWhenIdle("StarterOffer") then
-            Remote:GetEvent("StarterOfferShown"):FireServer()
-        else
-            bShown = false
+        iLaunches = iLaunches or 0
+        if not bStarterShown and iLaunches >= tCfg.AfterLaunches and not DataClient:Get("StarterPackBought")
+            and (DataClient:Get("StarterOfferShown") or 0) < tCfg.MaxSessions
+            and (tProduct.Id ~= 0 or RunService:IsStudio()) then
+            bStarterShown = true
+            if OpenWhenIdle("StarterOffer") then
+                Remote:GetEvent("StarterOfferShown"):FireServer()
+            else
+                bStarterShown = false
+            end
+        elseif not bFriendsShown and iLaunches >= FRIENDS_AFTER_LAUNCHES and next(DataClient:Get("Referrals") or {}) == nil then
+            bFriendsShown = true
+            OpenWhenIdle("Friends")
         end
     end)
 end

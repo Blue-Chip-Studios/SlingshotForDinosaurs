@@ -160,9 +160,8 @@ local function Celebrate(sTier: string)
     Banner(tTier, bMythic)
     Confetti(tTier.Confetti, bMythic, tTier.Color)
     nShakeUntil, nShakePower = os.clock() + tTier.Shake, if bMythic then 0.9 else 0.45
-    if not PlaySfx("Fanfare", if bMythic then 0.9 else 0.7) then SoundController:Play("Perfect") end
+    if not PlaySfx("Fanfare", if bMythic then 0.75 else 0.6) then SoundController:Play("Perfect") end
     if bMythic then
-        task.delay(0.35, function() PlaySfx("Roar", 0.9) end)
         task.delay(1.1, function() Confetti(tTier.Confetti, true, tTier.Color) end)
     end
 end

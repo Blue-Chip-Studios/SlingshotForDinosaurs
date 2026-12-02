@@ -192,7 +192,7 @@ local function Finalise(oPlayer: Player, tFlight: Flight)
             oAnnounce:FireAllClients({ Text = `MYTHIC! {oPlayer.DisplayName} caught a {sName}! Everyone gets 2x luck for 2 minutes!`, Kind = "Mythic", Mutation = sMutation, UserId = oPlayer.UserId })
             AnalyticsServer:Custom(oPlayer, "MythicCatch", DinoConfig.GetIncome(tDino), AnalyticsServer:Fields(sSpecies, sSize, sMutation))
         else
-            oAnnounce:FireAllClients({ Text = `{oPlayer.DisplayName} caught a {sName}!`, Kind = "Catch", Mutation = sMutation })
+            oAnnounce:FireAllClients({ Text = `{oPlayer.DisplayName} caught a {sName}!`, Kind = "Catch", Mutation = sMutation, UserId = oPlayer.UserId })
         end
     end
 end

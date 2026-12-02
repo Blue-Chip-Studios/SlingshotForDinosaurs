@@ -344,7 +344,7 @@ function mTraining.StartAsync(self)
         local oLocal = Players.LocalPlayer
         local nLast = peek(Store.Values.Power) or 0
         while true do
-            task.wait(1)
+            task.wait(3) -- a soft tick every few seconds, not every second
             local nNow = peek(Store.Values.Power) or 0
             if nNow > nLast and (oLocal:GetAttribute("OnPad") or 0) > 0 then
                 SoundController:Play("TrainTick")

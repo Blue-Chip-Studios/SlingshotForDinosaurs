@@ -32,21 +32,30 @@ UI.IsGamepad = tRootScope:Value(IsGamepadInput(UserInputService:GetLastInputType
 -- Sits left of the right-hand button column and above the jump button, so short phones (0.5 scale) don't overlap.
 UI.TouchWeatherPosition = UDim2.new(1, -124, 1, -200)
 
+-- Usable screen area in design units (after Roblox's top bar and the device safe area), so
+-- layouts can fit themselves on short phones. Updated with UI.Scale.
+UI.RootSize = tRootScope:Value(Vector2.new(1280, 720))
+
 local function UpdateScale()
     local oCamera = Workspace.CurrentCamera
     if not oCamera then return end
-    local v = oCamera.ViewportSize
-    -- Designed at 1280x720; phones land around 0.55-0.75, consoles ~1.1 on a 1080p TV.
+    -- The full viewport includes Roblox's top bar and notch/home-bar insets, which screens can't use.
+    local vInsetTop, vInsetBottom = GuiService:GetGuiInset()
+    local v = oCamera.ViewportSize - Vector2.new(0, vInsetTop.Y + vInsetBottom.Y)
+    -- Designed at 1280x720; phones land around 0.5-0.75, consoles ~1.1 on a 1080p TV.
     local n = math.min(v.X / 1280, v.Y / 720)
     if GuiService:IsTenFootInterface() then
         n *= 1.1
     end
-    UI.Scale:set(math.clamp(n, 0.5, 1.4))
+    n = math.clamp(n, 0.5, 1.4)
+    UI.Scale:set(n)
+    UI.RootSize:set(v / n)
 end
 task.spawn(function()
     while not Workspace.CurrentCamera do task.wait() end
     UpdateScale()
     Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateScale)
+    task.delay(3, UpdateScale) -- the top-bar inset can settle after the first frame
 end)
 UserInputService.LastInputTypeChanged:Connect(function(eType)
     UI.IsTouch:set(eType == Enum.UserInputType.Touch)
@@ -316,7 +325,14 @@ function UI.Modal(scope, props)
         [Children] = {
             UI.Corner(scope, Theme.Radius.Modal),
             UI.Stroke(scope, Theme.Stroke.Modal),
-            scope:New("UIScale")({ Scale = props.OpenScale }),
+            -- Shrink to fit short/narrow screens (small phones) so the window never runs off-screen.
+            scope:New("UIScale")({ Scale = scope:Computed(function(use)
+                local nOpen = if props.OpenScale then use(props.OpenScale) else 1
+                local vSize = props.Size or UDim2.fromOffset(900, 560)
+                local vRoot = use(UI.RootSize)
+                local nFit = math.min(1, (vRoot.Y - 24) / math.max(vSize.Y.Offset, 1), (vRoot.X - 24) / math.max(vSize.X.Offset, 1))
+                return nOpen * nFit
+            end) }),
             scope:New("Frame")({
                 Name = "Header",
                 Size = UDim2.new(1, 0, 0, 72),

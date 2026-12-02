@@ -77,6 +77,7 @@ local function CanLaunch(): boolean
     return oRoot ~= nil and not tFlight and not bBusy and peek(Store.Values.Modal) == ""
         and peek(Store.Values.Reveal) == false and peek(Store.Values.Full) == false and not peek(Store.Values.PopupOpen)
         and WorldLayout.IsOnRim(oRoot.Position) and peek(Store.Values.DataLoaded) == true
+        and (Players.LocalPlayer:GetAttribute("OnPad") or 0) == 0 -- training, not launching
 end
 
 local function SegmentPoint(tSeg: Segment, nT: number): (Vector3, number)
@@ -361,8 +362,11 @@ local function PresentCatch(tF: Flight, tResult)
     local rx, ry = CFrame.lookAt(vFrom, vLook):ToOrientation()
     local cfTarget = CFrame.new(vFrom) * CFrame.fromOrientation(rx - nPitch, ry - nYaw, 0)
     TweenService:Create(oCamera, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = cfTarget }):Play()
-    -- Wait until the player closes the reveal card (or 6s).
-    local nWaitUntil = os.clock() + 6
+    -- Wait until the player closes the reveal card. Special catches (new Index entry, mutation,
+    -- Rare or better) stay up to 6s; routine repeats close after 2.5s so the loop keeps moving.
+    local sRarity = (DinoConfig.Species[tDino.Species] or {}).Rarity
+    local bSpecial = tResult.NewIndex or not tMut.Default or (sRarity ~= "Common" and sRarity ~= "Uncommon")
+    local nWaitUntil = os.clock() + (if bSpecial then 6 else 2.5)
     while peek(Store.Values.Reveal) ~= false and os.clock() < nWaitUntil do
         task.wait()
     end
@@ -573,6 +577,11 @@ function mLaunch.StartAsync(self)
     ContextActionService:BindAction("SFD_Launch", function(_, eState)
         if tFlight then
             if eState == Enum.UserInputState.Begin then self:Tap() end
+            return Enum.ContextActionResult.Sink
+        end
+        -- On a training pad the same key trains (the TRAIN button's action) instead of launching.
+        if (Players.LocalPlayer:GetAttribute("OnPad") or 0) > 0 then
+            if eState == Enum.UserInputState.Begin then Remote:GetEvent("TrainTap"):FireServer() end
             return Enum.ContextActionResult.Sink
         end
         if eState == Enum.UserInputState.Begin then

@@ -23,7 +23,7 @@ return {
         MeteorStorm = { Id = 3734667473, Price = 149, Name = "Server Meteor Storm", Kind = "MeteorStorm" },
         Reroll1 = { Id = 3734667479, Price = 49, Name = "Mutation Reroll", Kind = "Reroll", Amount = 1 },
         Reroll3 = { Id = 3734667487, Price = 129, Name = "Mutation Reroll x3", Kind = "Reroll", Amount = 3 },
-        ExclusiveDino = { Id = 3734667495, Price = 499, Name = "Celestial Raptor", Kind = "ExclusiveDino" },
+        ExclusiveDino = { Id = 3734667495, Price = 499, Name = "Limited Dino", Kind = "ExclusiveDino" },
         CashSmall = { Id = 3734667504, Price = 29, Name = "Cash Pouch", Kind = "Cash", Minutes = 10 },
         CashMedium = { Id = 3734667512, Price = 99, Name = "Cash Crate", Kind = "Cash", Minutes = 45 },
         CashLarge = { Id = 3734667525, Price = 249, Name = "Cash Vault", Kind = "Cash", Minutes = 150 },

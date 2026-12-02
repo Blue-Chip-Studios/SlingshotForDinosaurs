@@ -28,12 +28,19 @@ local function IsIdle(): boolean
     return not peek(V.Charging) and not peek(V.Flying) and peek(V.Reveal) == false
         and peek(V.Modal) == "" and not peek(V.PopupOpen)
 end
-local function WaitUntilIdle(): boolean -- also used by NotificationController (mSocial.WaitUntilIdle)
-    local nIdleSince, nGiveUp = nil, os.clock() + 300
+-- Every interrupting popup (favourite, group, notifications opt-in, starter pack, daily reward,
+-- friends) shares one slot: at most one per PROMPT_GAP seconds, so they never pile up.
+local PROMPT_GAP = 120
+local nLastPrompt = -math.huge
+local function WaitUntilIdle(): boolean -- also used by NotificationController / PopupController
+    local nIdleSince, nGiveUp = nil, os.clock() + 600
     while os.clock() < nGiveUp do
-        if IsIdle() then
+        if IsIdle() and os.clock() - nLastPrompt >= PROMPT_GAP then
             nIdleSince = nIdleSince or os.clock()
-            if os.clock() - nIdleSince >= IDLE_SECONDS then return true end
+            if os.clock() - nIdleSince >= IDLE_SECONDS then
+                nLastPrompt = os.clock() -- claim the slot before anyone else in this frame
+                return true
+            end
         else
             nIdleSince = nil
         end

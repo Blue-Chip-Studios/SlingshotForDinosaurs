@@ -27,6 +27,8 @@ local SocialConfig = require(ReplicatedStorage.Config.SocialConfig)
 local DinoConfig = require(ReplicatedStorage.Config.DinoConfig)
 local ExclusiveRotation = require(ReplicatedStorage.Shared.ExclusiveRotation)
 local GrowthModals = require(script.Parent.Components.GrowthModals)
+local AnalyticsConfig = require(ReplicatedStorage.Config.AnalyticsConfig)
+local UserInputService = game:GetService("UserInputService")
 
 local Children = Fusion.Children
 local V = Store.Values
@@ -107,6 +109,14 @@ local function Pill(scope, props)
 end
 
 return function(scope, props)
+    -- Progressive HUD: a brand-new player sees only what they need, the rest appears as it matters.
+    local bCaught = scope:Computed(function(use)
+        return use(V.FTUEStep) >= AnalyticsConfig.OnboardingSteps.FirstCatch or use(V.TotalLaunches) >= 3
+    end)
+    local bTutorialDone = scope:Computed(function(use)
+        return use(V.FTUEStep) >= AnalyticsConfig.OnboardingSteps.FirstUpgrade or use(V.TotalLaunches) >= 15
+    end)
+
     local tTrainEvent = Remote:GetEvent("TrainTap")
 
     local bLaunchVisible = scope:Computed(function(use)
@@ -130,6 +140,10 @@ return function(scope, props)
                     Position = UDim2.new(0, 30, 0, 28),
                     Size = UDim2.fromOffset(220, 360),
                     [Children] = {
+                        -- On short phones, shrink the menu so it stays above the cash/power readout.
+                        scope:New("UIScale")({ Scale = scope:Computed(function(use)
+                            return math.clamp((use(UI.RootSize).Y - 28 - 230) / 360, 0.7, 1)
+                        end) }),
                         scope:New("UIListLayout")({ Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
                         UI.Button(scope, { Name = "Shop", Variant = "Green", IconKey = "Icon_Bag", IconLeft = true, IconSize = 80, Text = "Shop", Size = UDim2.fromOffset(210, 54), LayoutOrder = 1,
                             Badge = scope:Computed(NextAffordable), OnClick = function() Nav.Open("Shop") end }),
@@ -137,16 +151,17 @@ return function(scope, props)
                             Badge = scope:Computed(function(use) use(V.Now) return use(V.DataLoaded) and use(V.LastDailyDay) ~= QuestPicker.Today() end),
                             OnClick = function() Nav.Open("Rewards") end }),
                         UI.Button(scope, { Name = "Quests", Variant = "Teal", IconKey = "Icon_Target", IconLeft = true, IconSize = 80, Text = "Quests", Size = UDim2.fromOffset(210, 54), LayoutOrder = 3,
-                            Badge = scope:Computed(QuestReady), OnClick = function() Nav.Open("Quests") end }),
+                            Visible = bCaught, Badge = scope:Computed(QuestReady), OnClick = function() Nav.Open("Quests") end }),
                         UI.Button(scope, { Name = "Index", Variant = "Blue", IconKey = "Icon_Book", IconLeft = true, IconSize = 80, Text = "Index", Size = UDim2.fromOffset(210, 54), LayoutOrder = 4,
                             Badge = scope:Computed(GrowthModals.IndexReady), OnClick = function() Nav.Open("Index") end }),
                         UI.Button(scope, { Name = "Passes", Variant = "Gold", IconKey = "Icon_Star", IconLeft = true, IconSize = 80, Text = "Passes", Size = UDim2.fromOffset(210, 54), LayoutOrder = 5,
-                            OnClick = function() Nav.Open("Passes") end }),
+                            Visible = bTutorialDone, OnClick = function() Nav.Open("Passes") end }),
                         -- Social row: Invite and Group both open the Friends & Group screen (invite rewards, group perks).
                         scope:New("Frame")({
                             Name = "SocialRow",
                             BackgroundTransparency = 1,
                             LayoutOrder = 6,
+                            Visible = bTutorialDone,
                             Size = UDim2.fromOffset(210, 54),
                             [Children] = {
                                 UI.Button(scope, { Name = "Invite", Variant = "Pink", Text = "Invite", TextSize = 28,
@@ -162,16 +177,28 @@ return function(scope, props)
                     },
                 }),
 
-                -- Right offer column
+                -- Right offer column. Top-anchored, and it wraps into a second column instead of running
+                -- down into the bottom-right corner (the touch jump button and the weather timer).
                 scope:New("Frame")({
                     Name = "RightStack",
                     BackgroundTransparency = 1,
-                    -- Top-anchored like the left stack: six buttons no longer fit centred on short phones.
                     AnchorPoint = Vector2.new(1, 0),
                     Position = UDim2.new(1, -16, 0, 28),
-                    Size = UDim2.fromOffset(96, 624),
+                    Size = UDim2.fromOffset(200, 700),
                     [Children] = {
-                        scope:New("UIListLayout")({ Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right }),
+                        scope:New("UIGridLayout")({
+                            CellSize = UDim2.fromOffset(92, 92),
+                            CellPadding = UDim2.fromOffset(12, 14),
+                            FillDirection = Enum.FillDirection.Vertical,
+                            StartCorner = Enum.StartCorner.TopRight,
+                            HorizontalAlignment = Enum.HorizontalAlignment.Right,
+                            SortOrder = Enum.SortOrder.LayoutOrder,
+                            FillDirectionMaxCells = scope:Computed(function(use)
+                                local nHeight = use(UI.RootSize).Y
+                                local nReserve = if UserInputService.TouchEnabled then 270 else 140
+                                return math.max(3, math.floor((nHeight - 28 - nReserve + 14) / 106))
+                            end),
+                        }),
                         -- Playtime gifts: countdown to the next one, or CLAIM when one is ready.
                         UI.Button(scope, { Name = "Gifts", Variant = "Gold", IconKey = "Icon_Gift", IconSize = 84, Size = UDim2.fromOffset(92, 92), LayoutOrder = 0,
                             Badge = scope:Computed(function(use) return GrowthModals.GiftsReady(use) > 0 end),
@@ -188,17 +215,24 @@ return function(scope, props)
                                 TextSize = 22, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 10), Size = UDim2.fromOffset(92, 26), ZIndex = 4,
                             }) }),
                         UI.Button(scope, { Name = "Offer", Variant = "Purple", IconKey = "Velociraptor", IconSize = 100, Size = UDim2.fromOffset(92, 92), LayoutOrder = 1,
+                            Visible = bCaught,
                             Badge = scope:Computed(function(use) use(V.Now) return not (use(V.ExclusiveDinos) or {})[(ExclusiveRotation.Current()).Id] end),
                             OnClick = function() Nav.Open("Offer") end }),
                         UI.Button(scope, { Name = "Storm", Variant = "Red", IconKey = "Icon_Meteor", IconSize = 96, Size = UDim2.fromOffset(92, 92), LayoutOrder = 2,
+                            Visible = bTutorialDone,
                             OnClick = function() Nav.PromptProduct("MeteorStorm") end }),
                         UI.Button(scope, { Name = "Reroll", Variant = "Blue", IconKey = "Icon_Potion", IconSize = 92, Size = UDim2.fromOffset(92, 92), LayoutOrder = 3,
+                            Visible = scope:Computed(function(use) return use(bTutorialDone) or use(V.Rerolls) > 0 end),
                             OnClick = function() Nav.Open("Reroll") end,
                             [Children] = UI.Text(scope, {
                                 Text = scope:Computed(function(use) return "x" .. use(V.Rerolls) end),
                                 TextSize = 22, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -8), Size = UDim2.fromOffset(40, 24), ZIndex = 4,
                             }) }),
                         UI.Button(scope, { Name = "Rebirth", Variant = "Purple", IconKey = "Icon_Gear", IconSize = 86, Size = UDim2.fromOffset(92, 92), LayoutOrder = 4,
+                            -- Only once rebirth is in sight (half way to the Volcano) or already done.
+                            Visible = scope:Computed(function(use)
+                                return use(V.Rebirths) > 0 or use(V.BestDistance) >= RetentionConfig.Rebirth.RequiredMeters * 0.5
+                            end),
                             Badge = scope:Computed(function(use)
                                 local tCfg = RetentionConfig.Rebirth
                                 return use(V.BestDistance) >= tCfg.RequiredMeters and use(V.Cash) >= tCfg.BaseCost * tCfg.CostGrowth ^ use(V.Rebirths)
@@ -380,6 +414,7 @@ return function(scope, props)
                             LayoutOrder = 2,
                             Text = V.Hint,
                             TextSize = 40,
+                            TextScaled = true, -- long hints shrink to fit instead of running under the side menus
                             Size = UDim2.fromOffset(760, 50),
                             Color = Theme.Power,
                             StrokeThickness = 4,
