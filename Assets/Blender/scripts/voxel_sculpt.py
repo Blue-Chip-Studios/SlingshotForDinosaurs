@@ -1,0 +1,237 @@
+"""
+SlingshotForDinosaurs: hand-sculpted voxel dinos (Blender 5.x).
+
+Each dino is a list of signed-distance shapes (tapered capsules, ellipsoids, boxes) evaluated on a
+voxel grid. Shapes carry a region (Body / Belly / Accent / EyeWhite / Pupil / Mouth ...) and a group
+(Head / Jaw / Tail, for the game's animation). "paint" shapes only recolour voxels that already
+exist (bellies, stripes, spots). Output: one mesh object per region+group with per-voxel-face quads
+and 0..1 UVs, exactly like voxel_kit.voxelize, so the same stud texture and game code apply.
+
+    exec(open(r"<repo>/Assets/Blender/scripts/voxel_sculpt.py").read())
+    sculpt("TRex")    # -> collection "VX_TRex"
+"""
+
+import math
+import os
+
+import bmesh
+import bpy
+from mathutils import Vector
+
+V = Vector
+
+
+def _cap(p, a, b, ra, rb):
+    """Tapered capsule distance (approximate, fine at voxel scale)."""
+    pa, ba = p - a, b - a
+    L = ba.length_squared
+    h = 0.0 if L == 0 else max(0.0, min(1.0, pa.dot(ba) / L))
+    return (pa - ba * h).length - (ra + (rb - ra) * h)
+
+
+def _ell(p, c, r):
+    q = V(((p.x - c.x) / r[0], (p.y - c.y) / r[1], (p.z - c.z) / r[2]))
+    k = q.length
+    return (k - 1.0) * min(r)
+
+
+def _box(p, c, h, rnd=0.0):
+    q = V((abs(p.x - c.x) - h[0] + rnd, abs(p.y - c.y) - h[1] + rnd, abs(p.z - c.z) - h[2] + rnd))
+    out = V((max(q.x, 0), max(q.y, 0), max(q.z, 0))).length
+    return out + min(max(q.x, max(q.y, q.z)), 0.0) - rnd
+
+
+class S:
+    """A shape: kind cap / ell / box, region, group, mirror (x -> both sides), paint (recolour only)."""
+    def __init__(self, kind, region, *args, group="", mirror=False, paint=False, cut=False):
+        self.kind, self.region, self.args, self.group = kind, region, args, group
+        self.mirror, self.paint, self.cut = mirror, paint, cut
+
+    def d(self, p):
+        if self.mirror:
+            p = V((abs(p.x), p.y, p.z))
+        a = self.args
+        if self.kind == "cap":
+            return _cap(p, V(a[0]), V(a[1]), a[2], a[3])
+        if self.kind == "ell":
+            return _ell(p, V(a[0]), a[1])
+        if self.kind == "box":
+            return _box(p, V(a[0]), a[1], a[2] if len(a) > 2 else 0.0)
+        raise ValueError(self.kind)
+
+    def bounds(self):
+        a = self.args
+        if self.kind == "cap":
+            r = max(a[2], a[3])
+            lo = V((min(a[0][i], a[1][i]) - r for i in range(3)))
+            hi = V((max(a[0][i], a[1][i]) + r for i in range(3)))
+        elif self.kind == "ell":
+            lo = V(a[0]) - V(a[1])
+            hi = V(a[0]) + V(a[1])
+        else:
+            lo = V(a[0]) - V(a[1])
+            hi = V(a[0]) + V(a[1])
+        if self.mirror:
+            m = max(abs(lo.x), abs(hi.x))
+            lo.x, hi.x = -m, m
+        return lo, hi
+
+
+# ---------------------------------------------------------------- species
+
+def trex():
+    """T-Rex with real anatomy, read from the side: a long boxy skull with a deep jaw opened wide,
+    two rows of teeth, horizontal body with the hips as the high point, huge thighs on backward-
+    bending legs, big three-toed feet, tiny two-clawed arms and a long tail balancing the head.
+    Faces -Y. About 14 units nose to tail, hips ~3.9 up."""
+    sh = []
+    B, G, J, T = "Body", "Head", "Jaw", "Tail"
+    # ---- body: horizontal, deepest at the chest, highest at the hips
+    sh += [S("ell", B, (0, 0.4, 3.75), (1.3, 2.4, 1.3)),
+           S("ell", B, (0, -1.4, 3.35), (1.2, 1.4, 1.35)),                     # deep chest
+           S("ell", B, (0, 1.6, 3.95), (1.15, 1.3, 1.1)),                      # hips
+           S("cap", B, (0, -2.1, 3.7), (0, -3.0, 4.45), 1.05, 0.92)]           # thick S-neck up to the head
+    # ---- head (Head group): long boxy skull, wider at the back (cheeks), snout tapering
+    sh += [S("box", B, (0, -3.65, 4.85), (1.0, 0.7, 0.72), 0.3, group=G),      # back of the skull / cheeks
+           S("box", B, (0, -4.75, 4.75), (0.82, 0.85, 0.58), 0.25, group=G),   # mid skull
+           S("box", B, (0, -5.85, 4.6), (0.66, 0.5, 0.45), 0.22, group=G),     # snout
+           S("box", B, (0, -4.9, 4.27), (0.74, 1.4, 0.16), 0.08, group=G),     # straight upper lip line
+           S("box", "Accent", (0, -4.6, 5.38), (0.55, 1.3, 0.12), 0.06, group=G),        # dark stripe down the nose
+           S("box", "Accent", (0.72, -3.95, 5.5), (0.22, 0.4, 0.14), 0.06, mirror=True, group=G),   # brow horns
+           S("box", "Accent", (0.42, -6.05, 4.85), (0.08, 0.1, 0.08), mirror=True, group=G)]        # nostrils
+    sh += [S("box", "EyeWhite", (0.97, -4.0, 5.08), (0.08, 0.2, 0.16), mirror=True, group=G),
+           S("box", "Pupil", (1.02, -4.06, 5.05), (0.06, 0.09, 0.12), mirror=True, group=G),
+           S("box", "Accent", (0.97, -4.0, 5.32), (0.1, 0.3, 0.07), mirror=True, group=G)]          # angry brow line
+    sh += [S("box", "Mouth", (0, -4.75, 4.0), (0.6, 1.25, 0.22), 0.1, group=G)]                     # gums / roof of the mouth
+    for i in range(7):                                                                              # upper teeth
+        y = -3.85 - i * 0.33
+        sh.append(S("cap", "EyeWhite", (0.62 - i * 0.03, y, 4.15), (0.6 - i * 0.03, y, 3.66), 0.14, 0.04, mirror=True, group=G))
+    # ---- lower jaw (Jaw group): deep, hinged ~24 deg open
+    sh += [S("cap", B, (0, -3.55, 3.85), (0, -5.6, 2.55), 0.62, 0.42, group=J),
+           S("cap", "Mouth", (0, -3.7, 4.1), (0, -5.3, 2.98), 0.42, 0.3, group=J)]                   # tongue
+    for i in range(6):                                                                              # lower teeth
+        y = -4.0 - i * 0.3
+        z = 3.92 - i * 0.2
+        sh.append(S("cap", "EyeWhite", (0.5 - i * 0.02, y, z), (0.49 - i * 0.02, y - 0.03, z + 0.42), 0.13, 0.035, mirror=True, group=J))
+    # ---- tiny arms with two claws
+    sh += [S("cap", B, (0.9, -1.9, 3.1), (1.05, -2.45, 2.75), 0.24, 0.18, mirror=True),
+           S("cap", B, (1.05, -2.45, 2.75), (1.05, -2.75, 2.85), 0.18, 0.14, mirror=True)]
+    for cz in (2.75, 2.95):
+        sh.append(S("cap", "Accent", (1.05, -2.85, cz), (1.05, -3.05, cz - 0.1), 0.07, 0.03, mirror=True))
+    # ---- legs: big thigh, shin angled back, metatarsus forward to a three-toed foot; mid-stride
+    for sx, dy in ((-1, -0.75), (1, 0.75)):
+        leg = "LegL" if sx < 0 else "LegR"
+        x = sx * 1.05
+        sh += [S("ell", leg, (x, 0.9 + dy * 0.35, 3.15), (0.72, 1.15, 1.3)),                          # thigh
+               S("cap", leg, (x, 0.3 + dy * 0.6, 2.2), (x, 1.15 + dy, 1.0), 0.6, 0.4),                # shin, angled back
+               S("cap", leg, (x, 1.15 + dy, 1.0), (x, 0.75 + dy, 0.3), 0.36, 0.32),                  # metatarsus
+               S("box", leg, (x, 0.2 + dy, 0.2), (0.48, 0.6, 0.2), 0.1)]                              # foot
+        for cx in (-0.3, 0.0, 0.3):                                                                    # toes + claws
+            sh.append(S("box", leg, (x + cx, -0.35 + dy, 0.17), (0.12, 0.25, 0.17), 0.05))
+            sh.append(S("cap", "Accent", (x + cx, -0.6 + dy, 0.2), (x + cx, -0.82 + dy, 0.08), 0.1, 0.04))
+    # ---- tail (Tail group): long, thick at the hips, held level
+    sh += [S("cap", B, (0, 2.5, 3.95), (0, 5.0, 4.05), 1.05, 0.72, group=T),
+           S("cap", B, (0, 5.0, 4.05), (0, 7.5, 3.85), 0.72, 0.38, group=T),
+           S("cap", B, (0, 7.5, 3.85), (0, 9.2, 3.5), 0.38, 0.12, group=T)]
+    # ---- paint: cream throat and belly under everything, dark tiger stripes over the back
+    sh += [S("ell", "Belly", (0, -1.0, 2.55), (1.4, 2.9, 1.0), paint=True),
+           S("ell", "Belly", (0, -2.6, 3.35), (1.1, 0.9, 0.62), paint=True),
+           S("cap", "Belly", (0, 2.6, 3.0), (0, 8.0, 3.3), 0.62, 0.18, paint=True, group=T),
+           S("cap", "Belly", (0, -3.6, 3.15), (0, -5.6, 2.15), 0.5, 0.32, paint=True, group=J)]
+    for y in (-1.8, -0.8, 0.2, 1.2, 2.3, 3.4, 4.5, 5.6, 6.7, 7.7):
+        g = T if y > 2.4 else ""
+        sh.append(S("box", "Accent", (0, y, 5.4), (1.8, 0.2, 1.1), paint=True, group=g))
+    return sh
+
+
+SPECIES_SCULPT = {"TRex": trex}
+# Colours (sRGB hex) for the voxel look: bright, saturated, high contrast.
+VX_PALETTE = {
+    "TRex": {"Body": "C97A36", "Belly": "F8E7BF", "Accent": "5A3216", "EyeWhite": "FFFFFF", "Pupil": "1A1220", "Mouth": "D63A55"},
+}
+
+
+def sculpt(name, cell=0.15, scene=None):
+    shapes = SPECIES_SCULPT[name]()
+    solids = [s for s in shapes if not s.paint]
+    paints = [s for s in shapes if s.paint]
+    lo = V((1e9, 1e9, 1e9))
+    hi = V((-1e9, -1e9, -1e9))
+    for s in solids:
+        a, b = s.bounds()
+        lo = V((min(lo[i], a[i]) for i in range(3)))
+        hi = V((max(hi[i], b[i]) for i in range(3)))
+    origin = V((math.floor(lo.x / cell) * cell, math.floor(lo.y / cell) * cell, 0.0))
+    n = [int(math.ceil((hi[i] - origin[i]) / cell)) + 1 for i in range(3)]
+    # Solids in order of priority: small features first so they win shared voxels.
+    rank = {"Pupil": 0, "EyeWhite": 1, "Mouth": 2, "Accent": 3, "Belly": 4}
+    solids.sort(key=lambda s: rank.get(s.region, 9))
+    grid = {}
+    for s in solids:
+        a, b = s.bounds()
+        i0 = [max(0, int((a[k] - origin[k]) / cell) - 1) for k in range(3)]
+        i1 = [min(n[k] - 1, int((b[k] - origin[k]) / cell) + 1) for k in range(3)]
+        for ix in range(i0[0], i1[0] + 1):
+            for iy in range(i0[1], i1[1] + 1):
+                for iz in range(i0[2], i1[2] + 1):
+                    key = (ix, iy, iz)
+                    if key in grid:
+                        continue
+                    p = origin + V(((ix + 0.5) * cell, (iy + 0.5) * cell, (iz + 0.5) * cell))
+                    if s.d(p) <= 0:
+                        grid[key] = (s.region, s.group)
+    # Paint: only surface-visible colour matters, recolour Body voxels inside paint shapes.
+    for key, (r, g) in list(grid.items()):
+        if r != "Body":
+            continue
+        p = origin + V(((key[0] + 0.5) * cell, (key[1] + 0.5) * cell, (key[2] + 0.5) * cell))
+        for s in paints:
+            if s.d(p) <= 0:
+                grid[key] = (s.region, g)
+                break
+    return _build_mesh(name, grid, origin, cell, scene)
+
+
+def _build_mesh(name, grid, origin, cell, scene=None):
+    dirs = [((1, 0, 0), 0), ((-1, 0, 0), 0), ((0, 1, 0), 1), ((0, -1, 0), 1), ((0, 0, 1), 2), ((0, 0, -1), 2)]
+    by = {}
+    for key, (r, g) in grid.items():
+        by.setdefault(r + ("_" + g if g and not r.startswith("Leg") else ""), []).append(key)
+    sc = scene or bpy.context.scene
+    cname = "VX_" + name
+    coll = bpy.data.collections.get(cname)
+    if coll:
+        for o in list(coll.objects):
+            bpy.data.objects.remove(o, do_unlink=True)
+    else:
+        coll = bpy.data.collections.new(cname)
+        sc.collection.children.link(coll)
+    out = {}
+    for reg, keys in by.items():
+        bm = bmesh.new()
+        uv = bm.loops.layers.uv.new("UVMap")
+        for (ix, iy, iz) in keys:
+            c = origin + V((ix * cell, iy * cell, iz * cell))
+            for d, axis in dirs:
+                if (ix + d[0], iy + d[1], iz + d[2]) in grid:
+                    continue
+                a = [k for k in range(3) if k != axis]
+                pts = []
+                for (u, v) in ((0, 0), (1, 0), (1, 1), (0, 1)):
+                    q = [0.0, 0.0, 0.0]
+                    q[axis] = 1.0 if d[axis] > 0 else 0.0
+                    q[a[0]], q[a[1]] = u, v
+                    pts.append(c + V(q) * cell)
+                if (d[axis] > 0) == (axis == 1):
+                    pts.reverse()
+                f = bm.faces.new([bm.verts.new(p) for p in pts])
+                for loop, (u, v) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+                    loop[uv].uv = (u, v)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=cell * 1e-3)
+        me = bpy.data.meshes.new("%s_%s" % (name, reg))
+        bm.to_mesh(me)
+        bm.free()
+        o = bpy.data.objects.new(reg, me)
+        coll.objects.link(o)
+        out[reg] = o
+    return out
