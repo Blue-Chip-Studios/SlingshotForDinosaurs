@@ -47,6 +47,10 @@
 
       "Config": {
         "$path": "Config"
+      },
+
+      "VoxelKit": {
+        "$path": "Assets/VoxelKit"
       }
     },
 

@@ -27,7 +27,7 @@ return {
         Brachiosaurus = 90369738224379, -- plush r4
         Carnotaurus = 106950365663927, -- plush r3
         Giganotosaurus = 114192853837494, -- plush r3
-        TRex = 119682496520336, -- plush r3
+        TRex = 112191426894777, -- voxel v1
         Protoceratops = 86482998597490, -- plush r2
         Gallimimus = 79158093183311, -- plush r2
         Stegosaurus = 92606218100190, -- plush r4

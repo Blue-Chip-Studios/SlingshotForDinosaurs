@@ -145,6 +145,8 @@ def trex():
 
 
 SPECIES_SCULPT = {"TRex": trex}
+# Animation pivots (Head turns, Jaw opens, Tail sways) in sculpt space.
+SPECIES_JOINTS = {"TRex": {"Head": (0, -3.1, 4.45), "Jaw": (0, -3.55, 3.95), "Tail": (0, 2.4, 3.95)}}
 # Colours (sRGB hex) for the voxel look: bright, saturated, high contrast.
 VX_PALETTE = {
     "TRex": {"Body": "C97A36", "Belly": "F8E7BF", "Accent": "5A3216", "EyeWhite": "FFFFFF", "Pupil": "1A1220", "Mouth": "D63A55"},
@@ -189,10 +191,13 @@ def sculpt(name, cell=0.15, scene=None):
             if s.d(p) <= 0:
                 grid[key] = (s.region, g)
                 break
-    return _build_mesh(name, grid, origin, cell, scene)
+    return _build_mesh(name, grid, origin, cell, scene, SPECIES_JOINTS.get(name))
 
 
-def _build_mesh(name, grid, origin, cell, scene=None):
+def _build_mesh(name, grid, origin, cell, scene=None, joints=None):
+    """Greedy-meshed voxel surface: coplanar same-region faces merge into rectangles whose UVs span
+    w x h tiles, so the tiling stud texture still draws one stud per block at a fraction of the
+    triangles (a dino ends up ~2-4k tris instead of ~20k)."""
     dirs = [((1, 0, 0), 0), ((-1, 0, 0), 0), ((0, 1, 0), 1), ((0, -1, 0), 1), ((0, 0, 1), 2), ((0, 0, -1), 2)]
     by = {}
     for key, (r, g) in grid.items():
@@ -210,28 +215,104 @@ def _build_mesh(name, grid, origin, cell, scene=None):
     for reg, keys in by.items():
         bm = bmesh.new()
         uv = bm.loops.layers.uv.new("UVMap")
-        for (ix, iy, iz) in keys:
-            c = origin + V((ix * cell, iy * cell, iz * cell))
-            for d, axis in dirs:
-                if (ix + d[0], iy + d[1], iz + d[2]) in grid:
+        for d, axis in dirs:
+            a0, a1 = [k for k in range(3) if k != axis]
+            slices = {}
+            for key in keys:
+                nb = (key[0] + d[0], key[1] + d[1], key[2] + d[2])
+                if nb in grid:
                     continue
-                a = [k for k in range(3) if k != axis]
-                pts = []
-                for (u, v) in ((0, 0), (1, 0), (1, 1), (0, 1)):
-                    q = [0.0, 0.0, 0.0]
-                    q[axis] = 1.0 if d[axis] > 0 else 0.0
-                    q[a[0]], q[a[1]] = u, v
-                    pts.append(c + V(q) * cell)
-                if (d[axis] > 0) == (axis == 1):
-                    pts.reverse()
-                f = bm.faces.new([bm.verts.new(p) for p in pts])
-                for loop, (u, v) in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
-                    loop[uv].uv = (u, v)
-        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=cell * 1e-3)
+                slices.setdefault(key[axis], set()).add((key[a0], key[a1]))
+            for s, mask in slices.items():
+                done = set()
+                for (u, v) in sorted(mask, key=lambda t: (t[1], t[0])):
+                    if (u, v) in done:
+                        continue
+                    w = 1
+                    while (u + w, v) in mask and (u + w, v) not in done:
+                        w += 1
+                    h = 1
+                    while all((u + k, v + h) in mask and (u + k, v + h) not in done for k in range(w)):
+                        h += 1
+                    for i in range(w):
+                        for j in range(h):
+                            done.add((u + i, v + j))
+                    pts = []
+                    for (pu, pv) in ((0, 0), (w, 0), (w, h), (0, h)):
+                        q = [0.0, 0.0, 0.0]
+                        q[axis] = s + (1 if d[axis] > 0 else 0)
+                        q[a0], q[a1] = u + pu, v + pv
+                        pts.append(origin + V(q) * cell)
+                    uvs = [(0, 0), (w, 0), (w, h), (0, h)]
+                    if (d[axis] > 0) == (axis == 1):
+                        pts.reverse()
+                        uvs.reverse()
+                    f = bm.faces.new([bm.verts.new(p) for p in pts])
+                    for loop, t in zip(f.loops, uvs):
+                        loop[uv].uv = t
         me = bpy.data.meshes.new("%s_%s" % (name, reg))
         bm.to_mesh(me)
         bm.free()
         o = bpy.data.objects.new(reg, me)
         coll.objects.link(o)
         out[reg] = o
+    for j, p in (joints or {}).items():
+        me = bpy.data.meshes.new("%s_Joint_%s" % (name, j))
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=0.04)
+        for v in bm.verts:
+            v.co += V(p)
+        bm.to_mesh(me)
+        bm.free()
+        o = bpy.data.objects.new("Joint_" + j, me)
+        coll.objects.link(o)
+        out["Joint_" + j] = o
     return out
+
+
+def export_vx(name, out_dir):
+    """FBX of VX_<name> with objects named by region (the game colours and animates by name)."""
+    coll = bpy.data.collections["VX_" + name]
+    os.makedirs(out_dir, exist_ok=True)
+    for o in coll.objects:
+        want = o.data.name[len(name) + 1:]
+        other = bpy.data.objects.get(want)
+        if other and other != o:
+            other.name = want + "_tmp"
+        o.name = want
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in coll.objects:
+        o.select_set(True)
+    path = os.path.join(out_dir, "VX_%s.fbx" % name)
+    bpy.ops.export_scene.fbx(filepath=path, use_selection=True, object_types={"MESH"}, apply_unit_scale=True,
+                             apply_scale_options="FBX_SCALE_ALL", axis_forward="-Z", axis_up="Y", mesh_smooth_type="FACE",
+                             add_leaf_bones=False, bake_anim=False)
+    return path
+
+
+def make_stud_texture(path, size=128):
+    """Tiling stud tile for MeshPart.TextureID: mostly transparent so the part Color shows through;
+    dark alpha for the bevelled block edge and the stud's lower rim, white alpha for the stud top."""
+    import numpy as np
+    ys, xs = np.mgrid[0:size, 0:size]
+    u = (xs + 0.5) / size - 0.5
+    v = 0.5 - (ys + 0.5) / size
+    r = np.sqrt(u * u + v * v)
+    edge = np.clip((np.maximum(abs(u), abs(v)) - 0.4) / 0.1, 0, 1)
+    stud = np.clip((0.27 - r) / 0.02, 0, 1)
+    rim = np.clip(1 - abs(r - 0.27) / 0.035, 0, 1) * (v < 0.05)       # shadow under the stud (light from above)
+    shine = np.clip(1 - np.hypot(u + 0.07, v - 0.08) / 0.12, 0, 1) * stud
+    # Strong enough to read on a phone from the rim (Overlay over a flat part colour).
+    ring = np.clip(1 - abs(r - 0.27) / 0.045, 0, 1)
+    dark = np.clip(edge * 0.8 + rim * 0.7 + ring * 0.25, 0, 0.9)
+    light = shine * 0.6 + stud * 0.14
+    a = np.clip(dark + light, 0, 1)
+    rgb = np.where(dark[..., None] > light[..., None], 0.0, 1.0) * np.ones((size, size, 3))
+    img = bpy.data.images.new("StudTile", size, size, alpha=True)
+    px = np.dstack([rgb, a]).astype(np.float32)[::-1]
+    img.pixels[:] = px.ravel()
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+    return path

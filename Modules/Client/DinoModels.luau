@@ -15,6 +15,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DinoConfig = require(ReplicatedStorage.Config.DinoConfig)
+local VoxelConfig = require(ReplicatedStorage.Config.VoxelConfig)
 local Theme = require(ReplicatedStorage.Shared.Theme)
 
 local DinoModels = {}
@@ -217,6 +218,7 @@ function DinoModels.Build(tDino: { Species: string, Size: string, Mutation: stri
         local function Soft(c: Color3, k: number): Color3
             return if bPlush then c:Lerp(Color3.new(1, 1, 1), k) else c
         end
+        local tVoxel = VoxelConfig.Species[tDino.Species]
         local tRegionColours = {
             Body = Soft(tSpecies.Colors.Body, 0.18),
             Belly = Soft(tSpecies.Colors.Belly, 0.1),
@@ -224,7 +226,13 @@ function DinoModels.Build(tDino: { Species: string, Size: string, Mutation: stri
             EyeWhite = Color3.new(1, 1, 1),
             Pupil = Theme.Ink,
             Blush = Color3.fromHex("FF9DB4"),
+            Mouth = Color3.fromHex("D63A55"),
         }
+        if tVoxel then
+            for k, v in tVoxel do
+                tRegionColours[k] = v
+            end
+        end
         for _, o in oModel:GetDescendants() do
             if o:IsA("BasePart") then
                 o.Anchored = true
@@ -241,6 +249,12 @@ function DinoModels.Build(tDino: { Species: string, Size: string, Mutation: stri
                 if sR == "Joint" then
                     o.Transparency = 1
                     o.CastShadow = false
+                elseif tVoxel and o:IsA("MeshPart") then
+                    -- One stud per block (tiling UVs). Overlay keeps the part Color under the studs;
+                    -- a plain TextureID would replace the colour.
+                    local oKit = ReplicatedStorage:FindFirstChild("VoxelKit")
+                    local oStud = oKit and oKit:FindFirstChild("StudSurface")
+                    if oStud then oStud:Clone().Parent = o end
                 end
             end
         end

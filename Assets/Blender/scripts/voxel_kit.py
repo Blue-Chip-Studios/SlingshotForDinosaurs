@@ -166,6 +166,8 @@ def stud_material(name, rgb, emit=0.0, rough=0.35, metal=0.0):
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     b = nt.nodes.new("ShaderNodeBsdfPrincipled")
     uvn = nt.nodes.new("ShaderNodeUVMap")
+    frc = nt.nodes.new("ShaderNodeVectorMath")      # merged faces span several tiles: repeat per block
+    frc.operation = "FRACTION"
     sub = nt.nodes.new("ShaderNodeVectorMath")
     sub.operation = "SUBTRACT"
     sub.inputs[1].default_value = (0.5, 0.5, 0.0)
@@ -186,7 +188,8 @@ def stud_material(name, rgb, emit=0.0, rough=0.35, metal=0.0):
     edge.interpolation_type = "SMOOTHSTEP"
     edge.inputs["From Min"].default_value = 0.40
     edge.inputs["From Max"].default_value = 0.5
-    nt.links.new(uvn.outputs[0], sub.inputs[0])
+    nt.links.new(uvn.outputs[0], frc.inputs[0])
+    nt.links.new(frc.outputs[0], sub.inputs[0])
     nt.links.new(sub.outputs[0], ln.inputs[0])
     nt.links.new(sub.outputs[0], absn.inputs[0])
     nt.links.new(absn.outputs[0], sep.inputs[0])
