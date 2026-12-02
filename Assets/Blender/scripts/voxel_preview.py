@@ -8,7 +8,7 @@ exec(open(os.path.join(r"C:\Users\santa\SlingshotForDinosaurs\Assets\Blender\scr
 exec(open(os.path.join(r"C:\Users\santa\SlingshotForDinosaurs\Assets\Blender\scripts", "voxel_kit.py")).read())
 exec(open(r"C:/Users/santa/SlingshotForDinosaurs/Assets/Blender/scripts/voxel_sculpt.py").read())
 
-VX_COLOURS = {"EyeWhite": "FFFFFF", "Pupil": "141018", "Blush": "FF8FB0", "WingL": "DDF6FF", "WingR": "DDF6FF"}
+VX_COLOURS = {"Shine": "FFFFFF", "EyeWhite": "FFFFFF", "Pupil": "141018", "Blush": "FF8FB0", "WingL": "DDF6FF", "WingR": "DDF6FF"}
 
 
 def place_voxel(sc, name, loc, rot_z=0.0, scale=1.0, colours=None, emit=0.0, metal=0.0):
@@ -180,7 +180,7 @@ def voxel_portrait(name, path, size=512):
     floor = box(sc, "ShadowFloor", (lo.x - span, lo.y - span, -0.02), (hi.x + span, hi.y + span, 0.0), mat("VXP_Floor", (1, 1, 1)))
     floor.is_shadow_catcher = True
     # Side-on 3/4 view from the left (head to the left, like the old cards), fitted to the real model.
-    d = Vector((-1.0, -0.42, 0.28)).normalized()
+    d = Vector((-0.55, -0.85, 0.75) if name in ("Pteranodon", "Quetzalcoatlus") else (-1.0, -0.42, 0.28)).normalized()   # flyers from the front, above: shows the wingspan
     cam = camera(sc, c + d * span * 0.4, c, lens=50)
     from bpy_extras.object_utils import world_to_camera_view
     for _ in range(80):

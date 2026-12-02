@@ -490,9 +490,30 @@ PAL = {
 }
 
 
-def build_species(name, cell=0.15):
+def _eyes(shapes, cell):
+    """Bigger eyes (reads on a phone) with a white shine block on each pupil: the single biggest
+    jump in charm for blocky animals."""
+    out = []
+    for s in shapes:
+        if s.kind == "box" and s.region in ("EyeWhite", "Pupil") and s.group == "Head" and s.mirror:
+            c, h = V(s.args[0]), V(s.args[1])
+            k = 1.35
+            h = V((max(h.x, cell * 0.6), h.y * k, h.z * k))
+            s = S("box", s.region, tuple(c + V((h.x * 0.15, 0, 0))), tuple(h), mirror=True, group="Head")
+            out.append(s)
+            if s.region == "Pupil":
+                sh = V((max(cell * 0.6, h.x * 0.8), max(cell * 0.55, h.y * 0.42), max(cell * 0.55, h.z * 0.42)))
+                sc = c + V((h.x * 0.6, -h.y * 0.45, h.z * 0.5))
+                out.append(S("box", "Shine", tuple(sc), tuple(sh), mirror=True, group="Head"))
+        else:
+            out.append(s)
+    return out
+
+
+def build_species(name, cell=0.2):
     fn, params = R[name]
     shapes, joints = fn(**params)
+    shapes = _eyes(shapes, cell)
     SPECIES_SCULPT[name] = lambda: shapes
     SPECIES_JOINTS[name] = joints
     return sculpt(name, cell=cell)

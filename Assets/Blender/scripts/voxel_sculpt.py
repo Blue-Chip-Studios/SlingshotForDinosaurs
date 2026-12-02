@@ -166,7 +166,7 @@ def sculpt(name, cell=0.15, scene=None):
     origin = V((math.floor(lo.x / cell) * cell, math.floor(lo.y / cell) * cell, 0.0))
     n = [int(math.ceil((hi[i] - origin[i]) / cell)) + 1 for i in range(3)]
     # Solids in order of priority: small features first so they win shared voxels.
-    rank = {"Pupil": 0, "EyeWhite": 1, "Mouth": 2, "Accent": 3, "Belly": 4}
+    rank = {"Shine": -1, "Pupil": 0, "EyeWhite": 1, "Mouth": 2, "Accent": 3, "Belly": 4}
     solids.sort(key=lambda s: rank.get(s.region, 9))
     grid = {}
     for s in solids:

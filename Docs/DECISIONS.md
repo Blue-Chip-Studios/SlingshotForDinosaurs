@@ -259,3 +259,13 @@ Significant autonomous (BCDK Recommended) decisions, newest last. Each entry: wh
     - **Area animals:** mammoth, sabre-tooth, turtle and dragonfly re-made as blocks.
     - **Portraits:** 30 new Index and reveal portraits.
     - **Mutations:** readable on blocks. Golden is reflective gold that keeps its studs. On Magma, Toxic and Cosmic only the markings glow (neon drops the stud overlay). Auras are about half as dense, because a park of mutants was one glowing blur.
+97. **Tidy park.** Big and Huge voxel dinos overlapped and their labels piled up, because dinos wandered anywhere in the plot at full size.
+    - **Grid:** every dino gets its own cell, on a grid sized to the plot and the number of dinos, with alternate rows staggered.
+    - **Fitting:** models shrink to fit their cell. Bigger sizes keep up to 18% extra per size step so Huge still reads as huge.
+    - **Order:** the largest go in the back rows. Dinos stroll only around their own cell and ease back to face the launch side.
+    - **Labels:** alternate labels sit 2.2 studs higher and show within 55 studs.
+    - **VIP fence:** the golden recolour now tints the stud textures too, instead of swapping to Wood.
+98. **Voxel dinos v2.**
+    - **Chunkier blocks:** cell 0.2 instead of 0.15. At 0.15 the studs read as noise on a phone; chunkier blocks match the category and halve the triangles (about 3.4k on average).
+    - **Eyes:** 35% bigger, with a white shine block on each pupil (new Shine region, which mutations never recolour). This is the single biggest gain in charm and readability; the Stegosaurus finally has a visible face.
+    - **Portraits:** re-rendered; the pterosaurs are shot from the front and above so their wingspan shows.

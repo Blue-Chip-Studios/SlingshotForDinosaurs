@@ -139,7 +139,7 @@ local function ApplyMutation(oModel: Model, sMutation: string)
     local cTint = Theme.Mutation[sMutation]
     for _, o in oModel:GetDescendants() do
         local sR = Region(o)
-        if o:IsA("BasePart") and not sR:match("^Eye") and sR ~= "Pupil" and sR ~= "Joint" then
+        if o:IsA("BasePart") and not sR:match("^Eye") and sR ~= "Pupil" and sR ~= "Shine" and sR ~= "Joint" then
             local function Glow()
                 -- Neon must show through: the stud overlay would flatten the glow.
                 local oSA = o:FindFirstChildOfClass("SurfaceAppearance")
@@ -241,6 +241,7 @@ function DinoModels.Build(tDino: { Species: string, Size: string, Mutation: stri
             Pupil = Theme.Ink,
             Blush = Color3.fromHex("FF9DB4"),
             Mouth = Color3.fromHex("D63A55"),
+            Shine = Color3.new(1, 1, 1), -- eye highlight block on the voxel dinos
         }
         if tVoxel then
             for k, v in tVoxel do

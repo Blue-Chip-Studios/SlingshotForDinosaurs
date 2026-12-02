@@ -44,7 +44,7 @@ local function Key(t): string
     return `{t.Species}:{t.Size}:{t.Mutation}`
 end
 
-local function AddLabel(oModel: Model, tDino, nIncome: number)
+local function AddLabel(oModel: Model, tDino, nIncome: number, iSlot: number?)
     local oRoot = oModel:FindFirstChild("Body") or oModel:FindFirstChildWhichIsA("BasePart", true)
     if not oRoot then return end
     local oBillboard = Instance.new("BillboardGui")
@@ -52,8 +52,10 @@ local function AddLabel(oModel: Model, tDino, nIncome: number)
     -- Mostly world-sized (studs) so labels shrink with distance like the dinos do and a crowded
     -- park stays readable on small phones; the pixel part keeps far labels legible.
     oBillboard.Size = UDim2.new(6.5, 46, 1.85, 13)
-    oBillboard.StudsOffsetWorldSpace = Vector3.new(0, DinoModels.Height(oModel) * 0.6 + 1.5, 0)
-    oBillboard.MaxDistance = 70
+    -- Alternate slots sit a little higher so neighbouring labels never stack on top of each other.
+    local nStagger = if iSlot and iSlot % 2 == 0 then 2.2 else 0
+    oBillboard.StudsOffsetWorldSpace = Vector3.new(0, DinoModels.Height(oModel) * 0.6 + 1.5 + nStagger, 0)
+    oBillboard.MaxDistance = 55
     oBillboard.LightInfluence = 0
     local function Line(sText: string, cColor: Color3, nY: number, nH: number)
         local o = Instance.new("TextLabel")
@@ -76,6 +78,41 @@ local function AddLabel(oModel: Model, tDino, nIncome: number)
     Line(sName, if tMut.Default then Theme.White else Theme.Mutation[tDino.Mutation], 0, 0.55)
     Line(Format.Cash(nIncome) .. "/s", Theme.Cash, 0.55, 0.45)
     oBillboard.Parent = oRoot
+end
+
+-- ===== Park layout =====
+-- Every dino gets its own cell on a grid sized to the park and the number of dinos; models are
+-- shrunk to fit their cell (big species and Huge/Colossal sizes would otherwise overlap), bigger
+-- dinos keep a little extra so sizes still read, and the largest stand in the back rows.
+local function Cells(iPlot: number, n: number): ({ Vector3 }, number)
+    local tLayout = WorldLayout.Plot(iPlot)
+    local nW, nD = tLayout.Size.X - 6, tLayout.Size.Z - 8
+    local iCols = math.max(2, math.min(n, math.floor(math.sqrt(n * nW / nD) + 0.5)))
+    local iRows = math.ceil(n / iCols)
+    local nCellW, nCellD = nW / iCols, nD / iRows
+    local tOut = {}
+    for i = 1, n do
+        local r, c = (i - 1) // iCols, (i - 1) % iCols
+        -- Row 0 is the back of the park (away from the launch side); stagger alternate rows a little.
+        local nX = tLayout.Center.X - nW / 2 + (c + 0.5 + (if r % 2 == 1 then 0.18 else -0.18)) * nCellW
+        local nZ = tLayout.Center.Z + nD / 2 - (r + 0.5) * nCellD
+        tOut[i] = Vector3.new(nX, tLayout.Center.Y, nZ)
+    end
+    return tOut, math.min(nCellW, nCellD)
+end
+
+local function Footprint(oModel: Model): number
+    local _, v = oModel:GetBoundingBox()
+    return math.max(v.X, v.Z)
+end
+
+local function FitToCell(oModel: Model, tDino, nCell: number)
+    local tSize = DinoConfig.GetSize(tDino.Size)
+    local nAllow = nCell * 1.35 * (1 + 0.18 * ((tSize and tSize.Scale or 1) - 1))
+    local nFoot = Footprint(oModel)
+    if nFoot > nAllow then
+        oModel:ScaleTo(oModel:GetScale() * nAllow / nFoot)
+    end
 end
 
 local function PlotFolder(iPlot: number): Instance?
@@ -103,21 +140,37 @@ local function Render(iPlot: number, tData)
     for _, t in tData.Dinos or {} do
         nBest = math.max(nBest, DinoConfig.GetIncome(t))
     end
+    -- Biggest first, so they take the back rows and never hide the small ones.
+    table.sort(tList, function(a, b)
+        local ha = DinoConfig.Species[a.Species].Height * DinoConfig.GetSize(a.Size).Scale
+        local hb = DinoConfig.Species[b.Species].Height * DinoConfig.GetSize(b.Size).Scale
+        if ha ~= hb then return ha > hb end
+        return a.Id < b.Id
+    end)
+    local tCells, nCell = Cells(iPlot, math.max(#tList, 1))
     for i, tDino in tList do
         tSeen[tDino.Id] = true
         local tExisting = tRendered[tDino.Id]
-        local vHome = OnGround(WorldLayout.DinoSpot(iPlot, i, math.max(#tList, 6)))
+        local vHome = OnGround(tCells[i])
         if tExisting and tExisting.sKey == Key(tDino) then
+            -- Slot moved (a dino was added or removed): walk to the new spot, and refit.
+            if (tExisting.vHome - vHome).Magnitude > 0.5 then
+                (tExisting :: any).vTarget = vHome
+                FitToCell(tExisting.oModel, tDino, nCell)
+            end
             tExisting.vHome = vHome
+            ;(tExisting :: any).nRoam = nCell * 0.28
         else
             if tExisting then tExisting.oModel:Destroy() end
             local oModel = DinoModels.Build(tDino)
             oModel.Name = "Dino_" .. tDino.Id
-            local vLook = Vector3.new(math.random() - 0.5, 0, -1)
+            FitToCell(oModel, tDino, nCell)
+            -- Face the launch side (where players view the park from), with a little variety.
+            local vLook = Vector3.new((math.random() - 0.5) * 1.2, 0, -1)
             DinoModels.PlaceAt(oModel, vHome, vLook)
             local tRot = MonetizationConfig.ExclusiveRotation
             local nIncome = if tDino.Exclusive then nBest * (if tDino.Best then tRot.Multiplier else tRot.ExtraEachMultiplier) else DinoConfig.GetIncome(tDino)
-            AddLabel(oModel, tDino, nIncome)
+            AddLabel(oModel, tDino, nIncome, i)
             if tDino.Exclusive then
                 local oLabel = oModel:FindFirstChild("Label", true)
                 if oLabel then
@@ -126,6 +179,8 @@ local function Render(iPlot: number, tData)
             end
             oModel.Parent = oFolder
             tRendered[tDino.Id] = { oModel = oModel, sKey = Key(tDino), vHome = vHome, nPhase = math.random() * 6.28, vLook = vLook }
+            ;(tRendered[tDino.Id] :: any).nRoam = nCell * 0.28
+            ;(tRendered[tDino.Id] :: any).iSlot = i
         end
     end
     for iId, t in tRendered do
@@ -138,8 +193,14 @@ local function Render(iPlot: number, tData)
     local oPlot = oFolder.Parent
     for _, o in oPlot:GetChildren() do
         if o.Name == "Fence" and o:IsA("BasePart") then
-            o.Color = if tData.VIP then Color3.fromHex("FFC531") else Color3.fromHex("8B5A2B")
-            o.Material = if tData.VIP then Enum.Material.Foil else Enum.Material.Wood
+            -- Studded fence (WorldBuilder Studs): recolour the part and its stud textures together.
+            local c = if tData.VIP then Color3.fromHex("FFC531") else Color3.fromHex("8B5A2B")
+            o.Color = c
+            o.Material = Enum.Material.SmoothPlastic
+            o.Reflectance = if tData.VIP then 0.2 else 0
+            for _, oTex in o:GetChildren() do
+                if oTex:IsA("Texture") then oTex.Color3 = c end
+            end
         end
     end
 end
@@ -188,8 +249,9 @@ function mPlot.StartAsync(self)
                 if (tw.vPos - vCam).Magnitude < ANIMATE_DISTANCE and t.oModel.Parent then
                     tw.nNextMove = tw.nNextMove or (nT + oRandom:NextNumber(0.5, 4))
                     if not tw.vTarget and nT >= tw.nNextMove then
-                        local vHalf = tLayout.Size / 2 - Vector3.new(5, 0, 6)
-                        tw.vTarget = OnGround(tLayout.Center + Vector3.new(oRandom:NextNumber(-vHalf.X, vHalf.X), 0, oRandom:NextNumber(-vHalf.Z, vHalf.Z)))
+                        -- Short strolls around its own cell, so dinos never pile into each other.
+                        local nR = tw.nRoam or 3
+                        tw.vTarget = OnGround(t.vHome + Vector3.new(oRandom:NextNumber(-nR, nR), 0, oRandom:NextNumber(-nR, nR)))
                         -- Keep the idle head-turn as the starting heading so it doesn't snap.
                         if tw.tIdle then
                             t.vLook = CFrame.Angles(0, tw.tIdle.nYaw, 0):VectorToWorldSpace(t.vLook)
@@ -205,7 +267,9 @@ function mPlot.StartAsync(self)
                         local nSpeed = 4 * math.clamp(t.oModel:GetScale(), 0.6, 2)
                         if nDist < 0.5 then
                             tw.vTarget = nil
-                            tw.nNextMove = nT + oRandom:NextNumber(2, 6)
+                            tw.nNextMove = nT + oRandom:NextNumber(3, 8)
+                            -- Ease back round to face the viewers once it stops.
+                            tw.vFace = Vector3.new((oRandom:NextNumber() - 0.5) * 1.2, 0, -1).Unit
                         else
                             local vDir = Vector3.new(vTo.X, 0, vTo.Z).Unit
                             tw.vPos += vDir * math.min(nDist, nSpeed * nDt)
@@ -228,6 +292,9 @@ function mPlot.StartAsync(self)
                     else
                         -- Standing: breathing, looking around, the odd hop / shuffle / sniff.
                         tw.tIdle = tw.tIdle or DinoModels.NewIdleState()
+                        if tw.vFace then
+                            t.vLook = t.vLook:Lerp(tw.vFace, math.min(1, nDt * 2.5))
+                        end
                         DinoModels.PlaceAt(t.oModel, tw.vPos, t.vLook)
                         DinoModels.Idle(t.oModel, tw.vPos, t.vLook, tw.tIdle)
                     end
