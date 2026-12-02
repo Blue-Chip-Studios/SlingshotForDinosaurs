@@ -274,18 +274,23 @@ local tBiomeLook = {
     CrystalCaves = { Floor = "6A55B8", Wall = "4A3A7A", Prop = "CrystalCluster", PropScale = { 2.6, 4.8 }, Count = 20, Tint = { Glow = "C27BFF", RockDark = "2A2240" }, CliffTop = "A97CFF",
         Terrain = Enum.Material.Rock, Decor = { "Crystal", 2.6, { Ice = "FF9BF0" } }, Lights = "C27BFF" },
     Volcano = { Floor = "4A3434", Wall = "3B2420", Prop = "LavaRock", Leaves = "FF6A1A", CliffTop = "6A3A2A",
-        Terrain = Enum.Material.Asphalt, Feature = Enum.Material.CrackedLava, FeatureCount = 22, Lights = "FF6A1A" },
+        Terrain = Enum.Material.Asphalt, Feature = Enum.Material.CrackedLava, FeatureCount = 12, Lights = "FF6A1A" },
     SkyIslands = { Floor = "F2F7FF", Wall = "BFD8FF", Prop = "Cloud", PropScale = { 2.5, 4.5 }, Tint = { Snow = "FFFFFF" },
-        Terrain = Enum.Material.Salt, Decor = { "Cloud", 1.2 }, NoWalls = true },
+        Terrain = Enum.Material.Salt, Decor = { "Cloud", 1.2 }, NoWalls = true, NoMounds = true },
 }
 
 -- How each terrain "feature" material looks as a flat studded pad on the part floor.
+-- Rim: the pool's raised lip colour (default: the floor darkened). Bubble: blocks breaking the surface.
 local FEATURE_LOOK = {
-    [Enum.Material.Water] = { Color = Color3.fromHex("3FB8D8"), Material = Enum.Material.Glass, Transparency = 0.15, TextureTransparency = 0.6 },
-    [Enum.Material.Asphalt] = { Color = Color3.fromHex("231C1E"), Material = Enum.Material.SmoothPlastic },
-    [Enum.Material.CrackedLava] = { Color = Color3.fromHex("FF6A1A"), Material = Enum.Material.Neon, TextureTransparency = 0.5 },
-    [Enum.Material.Sand] = { Color = Color3.fromHex("F5D98F"), Material = Enum.Material.SmoothPlastic },
-    [Enum.Material.Glacier] = { Color = Color3.fromHex("A8E4FF"), Material = Enum.Material.Glass, Transparency = 0.1, TextureTransparency = 0.5 },
+    [Enum.Material.Water] = { Color = Color3.fromHex("3FB8D8"), Material = Enum.Material.Glass, Transparency = 0.15, TextureTransparency = 0.6,
+        Rim = Color3.fromHex("5E7A2E"), Bubble = Color3.fromHex("6FD45A") },                           -- lily pads
+    [Enum.Material.Asphalt] = { Color = Color3.fromHex("231C1E"), Material = Enum.Material.SmoothPlastic,
+        Rim = Color3.fromHex("5A4436"), Bubble = Color3.fromHex("3A2E30") },                           -- tar bubbles
+    [Enum.Material.CrackedLava] = { Color = Color3.fromHex("E8500F"), Material = Enum.Material.Neon, TextureTransparency = 0.6,
+        Rim = Color3.fromHex("2A1E1C"), Bubble = Color3.fromHex("FFB13B"), BubbleNeon = true },        -- lava with black basalt lip
+    [Enum.Material.Sand] = { Color = Color3.fromHex("F5D98F"), Material = Enum.Material.SmoothPlastic, Rim = Color3.fromHex("D9A866") },
+    [Enum.Material.Glacier] = { Color = Color3.fromHex("A8E4FF"), Material = Enum.Material.Glass, Transparency = 0.1, TextureTransparency = 0.5,
+        Rim = Color3.fromHex("FFFFFF"), Bubble = Color3.fromHex("D9F4FF") },                           -- ice chunks
 }
 
 local function Tints(t: { [string]: string }?): { [string]: Color3 }?
@@ -347,19 +352,97 @@ local function BuildCanyon()
             local oEdge = Part({ Name = "Floor", Size = Vector3.new(2, 4, nLen), Position = Vector3.new(70, CanyonMath.FloorY - 2.2, nMidZ), Parent = oFloors })
             Studs(oEdge, { Enum.NormalId.Right }, cFloor:Lerp(Color3.new(0, 0, 0), 0.15))
         end
-        -- Feature patches as flat studded pads (swamp pools, tar, lava cracks, sand, ice).
+        -- Feature pools (swamp water, tar, lava, sand, ice): a pool surface inside a raised studded rim
+        -- with stepped corners, plus a few bubbles / ice chunks poking out. Flat painted squares on the
+        -- floor had no depth and read as stickers.
         local tFeature = tLook.Feature and FEATURE_LOOK[tLook.Feature]
+        local nSnap = 2.5 -- whole studs, so everything lines up with the floor grid
+        local function Snap(n: number): number return math.floor(n / nSnap + 0.5) * nSnap end
+        -- Footprints already used on this floor (pools, then geysers), so nothing overlaps.
+        local tUsed: { { number } } = {}
+        local function Free(nX: number, nZ: number, nHW: number, nHD: number): boolean
+            for _, r in tUsed do
+                if math.abs(nX - r[1]) < nHW + r[3] + 6 and math.abs(nZ - r[2]) < nHD + r[4] + 6 then return false end
+            end
+            return true
+        end
         for _ = 1, (if tFeature then tLook.FeatureCount or 0 else 0) do
-            local nSize = oRandom:NextNumber(18, 36)
-            local vPos = Vector3.new(oRandom:NextNumber(-nHalf + 30, nHalf - 30), CanyonMath.FloorY + 0.15, nZ0 - oRandom:NextNumber(30, nLen - 30))
-            local nSnap = 2.5 -- whole studs, so the pad lines up with the floor grid
-            local oPad = Part({ Name = "Pool", Size = Vector3.new(math.floor(nSize / nSnap) * nSnap, 0.4, math.floor(nSize * 0.8 / nSnap) * nSnap),
-                Position = Vector3.new(math.floor(vPos.X / nSnap) * nSnap, vPos.Y, math.floor(vPos.Z / nSnap) * nSnap), CanCollide = false, Parent = oFloors })
+            local nW = Snap(oRandom:NextNumber(20, 38))
+            local nD = Snap(nW * oRandom:NextNumber(0.6, 0.85))
+            local vC
+            for _ = 1, 8 do
+                local v = Vector3.new(Snap(oRandom:NextNumber(-nHalf + 62, nHalf - 62)), CanyonMath.FloorY, Snap(nZ0 - oRandom:NextNumber(35, nLen - 35)))
+                if Free(v.X, v.Z, nW / 2 + 2.5, nD / 2 + 2.5) then vC = v break end
+            end
+            if not vC then continue end
+            table.insert(tUsed, { vC.X, vC.Z, nW / 2 + 2.5, nD / 2 + 2.5 })
+            local oPool = Instance.new("Model")
+            oPool.Name = "Pool"
+            local oPad = Part({ Name = "Surface", Size = Vector3.new(nW, 0.5, nD), Position = vC + Vector3.new(0, 0.6, 0), CanCollide = false, Parent = oPool })
             Studs(oPad, { Enum.NormalId.Top }, tFeature.Color, false)
             oPad.Material = tFeature.Material
             oPad.Transparency = tFeature.Transparency or 0
             for _, oTex in oPad:GetChildren() do
                 if oTex:IsA("Texture") then oTex.Transparency = tFeature.TextureTransparency or 0 end
+            end
+            -- Rim: four studded walls one block wide, the corners cut in a step so it isn't a plain box.
+            local cRim = if tFeature.Rim then tFeature.Rim else cFloor:Lerp(Color3.new(0, 0, 0), 0.28)
+            for _, t in { { 0, nD / 2 + 1.25, nW - nSnap * 2, nSnap }, { 0, -nD / 2 - 1.25, nW - nSnap * 2, nSnap },
+                          { nW / 2 + 1.25, 0, nSnap, nD - nSnap * 2 }, { -nW / 2 - 1.25, 0, nSnap, nD - nSnap * 2 } } do
+                local oRim = Part({ Name = "Rim", Size = Vector3.new(t[3], 2, t[4]), Position = vC + Vector3.new(t[1], 1, t[2]), Parent = oPool })
+                Studs(oRim, { Enum.NormalId.Top }, cRim, false)
+            end
+            for _, sx in { -1, 1 } do
+                for _, sz in { -1, 1 } do
+                    local oCorner = Part({ Name = "Rim", Size = Vector3.new(nSnap, 2, nSnap), Position = vC + Vector3.new(sx * (nW / 2 - 1.25), 1, sz * (nD / 2 - 1.25)), Parent = oPool })
+                    Studs(oCorner, { Enum.NormalId.Top }, cRim, false)
+                end
+            end
+            -- Bubbles / chunks: single blocks breaking the surface.
+            if tFeature.Bubble then
+                for _ = 1, oRandom:NextInteger(3, 5) do
+                    local vB = vC + Vector3.new(Snap(oRandom:NextNumber(-nW / 2 + 5, nW / 2 - 5)), 1.1 + oRandom:NextNumber(0, 0.6), Snap(oRandom:NextNumber(-nD / 2 + 5, nD / 2 - 5)))
+                    local oB = Part({ Name = "Bubble", Size = Vector3.one * nSnap * oRandom:NextInteger(1, 2) * 0.6, Position = vB, CanCollide = false, Parent = oPool })
+                    Studs(oB, { Enum.NormalId.Top }, tFeature.Bubble, false)
+                    if tFeature.BubbleNeon then oB.Material = Enum.Material.Neon end
+                end
+            end
+            oPool.Parent = oFloors
+        end
+        -- Raised studded mounds: two or three stacked slabs on the sides of the canyon (never in the
+        -- centre flight lane), giving each floor some height instead of one flat sheet.
+        if not tLook.NoMounds then
+            local cTop = Color3.fromHex(tLook.CliffTop or tLook.Floor)
+            local cSide = Color3.fromHex(tLook.Wall)
+            for k = 1, 4 do
+                local nSide = if k % 2 == 0 then 1 else -1
+                local vC = Vector3.new(Snap(nSide * (nHalf - 18)), CanyonMath.FloorY, Snap(nZ0 - 40 - (k - 1) * 95 - oRandom:NextNumber(0, 30)))
+                local nW, nD = Snap(oRandom:NextNumber(22, 30)), Snap(oRandom:NextNumber(30, 48))
+                local nY = 0
+                for iTier = 1, oRandom:NextInteger(2, 3) do
+                    local nH = oRandom:NextInteger(2, 4) * 2
+                    local oTier = Part({ Name = "Mound", Size = Vector3.new(nW, nH, nD), Position = vC + Vector3.new(0, nY + nH / 2, 0), Parent = oBiome })
+                    -- only the faces seen from the rim: toward the canyon centre and back up the canyon (+Z)
+                    Studs(oTier, { if nSide > 0 then Enum.NormalId.Left else Enum.NormalId.Right, Enum.NormalId.Back }, cSide:Lerp(cTop, 0.15 * iTier))
+                    local oTop = Part({ Name = "MoundTop", Size = Vector3.new(nW + 0.6, 1, nD + 0.6), Position = vC + Vector3.new(0, nY + nH + 0.5, 0), Parent = oBiome })
+                    Studs(oTop, { Enum.NormalId.Top }, cTop)
+                    nY += nH + 1
+                    nW, nD = Snap(nW * 0.62), Snap(nD * 0.62)
+                    if nW < 8 or nD < 8 then break end
+                end
+            end
+        end
+        -- Blended border: stud tiles of the previous area's floor scattered into this one, thinning out,
+        -- so areas fade into each other instead of switching at a straight line.
+        if i > 1 then
+            local tPrev = tBiomeLook[DinoConfig.Biomes[i - 1].Id]
+            local cPrev = Color3.fromHex(tPrev.Floor)
+            for _ = 1, 18 do
+                local nDepth = oRandom:NextNumber(0, 1) ^ 2 * 45
+                local nSize = nSnap * oRandom:NextInteger(2, 4)
+                local vT = Vector3.new(Snap(oRandom:NextNumber(-nHalf + 10, nHalf - 10)), CanyonMath.FloorY + 0.08, Snap(nZ0 - nDepth))
+                local oTile = Part({ Name = "BorderTile", Size = Vector3.new(nSize, 0.2, nSize), Position = vT, CanCollide = false, Parent = oFloors })
+                Studs(oTile, { Enum.NormalId.Top }, cPrev)
             end
         end
         -- Walls: stepped studded terraces with grass ledges, climbing toward the far areas.
@@ -399,7 +482,7 @@ local function BuildCanyon()
         local tScale = tLook.PropScale or (if tLook.Tree then { 1.6, 3 } else { 2.5, 6 })
         for _ = 1, tLook.Count or 26 do
             local vPos = Vector3.new(oRandom:NextNumber(-nHalf + 15, nHalf - 15), CanyonMath.FloorY, nZ0 - oRandom:NextNumber(20, nLen - 20))
-            if math.abs(vPos.X) > 25 and not (tLook.Lagoon and vPos.X > 66) then
+            if math.abs(vPos.X) > 25 and not (tLook.Lagoon and vPos.X > 66) and Free(vPos.X, vPos.Z, 5, 5) then
                 local cfProp = CFrame.new(vPos) * CFrame.Angles(0, oRandom:NextNumber(0, 6.28), 0)
                 local nScale = oRandom:NextNumber(tScale[1], tScale[2])
                 if tLook.Prop == "Cloud" then
@@ -438,7 +521,13 @@ local function BuildCanyon()
         end
         -- Geysers: visual bounce vents along the floor (the actual bounce timing is server-planned)
         for _ = 1, 6 do
-            local vPos = Vector3.new(oRandom:NextNumber(-nHalf + 30, nHalf - 30), CanyonMath.FloorY, nZ0 - oRandom:NextNumber(30, nLen - 30))
+            local vPos
+            for _ = 1, 8 do
+                local v = Vector3.new(oRandom:NextNumber(-nHalf + 45, nHalf - 45), CanyonMath.FloorY, nZ0 - oRandom:NextNumber(30, nLen - 30))
+                if Free(v.X, v.Z, 6, 6) then vPos = v break end
+            end
+            if not vPos then continue end
+            table.insert(tUsed, { vPos.X, vPos.Z, 6, 6 })
             PlaceProp("GeyserVent", CFrame.new(vPos), 2.2, function(oModel)
                 Part({ Name = "Glow", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 10, 10), CFrame = CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromHex("5EC8F2"), Material = Enum.Material.Neon, Parent = oModel })
             end).Parent = oBiome
@@ -470,8 +559,15 @@ BuildLandmarks = function(oCanyon: Folder)
                     local nRadius = 70 - iLayer * 10
                     Part({ Name = "RockDark", Shape = Enum.PartType.Cylinder, Size = Vector3.new(14, nRadius * 2, nRadius * 2), CFrame = CFrame.new(0, iLayer * 14 + 7, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromHex("3B1A14"), Material = Enum.Material.Basalt, Parent = oModel })
                 end
-            end, { Rock = Color3.fromHex("5A2E24"), RockDark = Color3.fromHex("2A1612") })
+            end, { Rock = Color3.fromHex("5A2E24"), RockDark = Color3.fromHex("2A1612"), Lava = Color3.fromHex("FF7A1A"), Glow = Color3.fromHex("FF7A1A") })
             oVolcano.Parent = oCanyon
+            -- Flat orange lava streams: neon at this size bloomed into a solid wall of glare.
+            for _, o in oVolcano:GetDescendants() do
+                if o:IsA("BasePart") and o.Material == Enum.Material.Neon then
+                    o.Material = Enum.Material.SmoothPlastic
+                    o.Color = Color3.fromHex("FF7A1A")
+                end
+            end
             local cfBox, vSize = oVolcano:GetBoundingBox()
             local vCrater = cfBox.Position + Vector3.new(0, vSize.Y / 2 - 4, 0)
             local oCrater = Part({ Name = "Crater", Size = Vector3.new(vSize.X * 0.2, 2, vSize.Z * 0.2), Transparency = 1, CanCollide = false, Position = vCrater, Parent = oCanyon })

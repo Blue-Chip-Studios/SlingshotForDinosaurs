@@ -66,7 +66,8 @@ end
 
 -- Landing position for a launch from vOrigin (aim offsets X, clamped inside the canyon walls).
 function CanyonMath.LandingPoint(vOrigin: Vector3, nMeters: number, nAim: number): Vector3
-    local nX = math.clamp(vOrigin.X * 0.6 + nAim * 60, -CanyonMath.CanyonHalfWidth + 20, CanyonMath.CanyonHalfWidth - 20)
+    -- 40 studs clear of each wall: the studded mounds hug the walls (WorldBuilder) and bait never lands in one.
+    local nX = math.clamp(vOrigin.X * 0.6 + nAim * 60, -CanyonMath.CanyonHalfWidth + 40, CanyonMath.CanyonHalfWidth - 40)
     return Vector3.new(nX, CanyonMath.FloorY + 1.5, CanyonMath.MetersToZ(nMeters))
 end
 

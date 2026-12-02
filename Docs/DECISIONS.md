@@ -326,3 +326,11 @@ The thrown food, giant slingshot, shop stands and training pads were still the s
 - The bait you throw is now that model, welded to the flight part and tumbling, 5.5 studs across (the follow-cam sits ~80 studs back; the old 2.2-stud ball was a speck). Other players' launches show their bait too (`BaitId` in the plan and broadcast).
 - Shop stands: studded blocks in the item's colour on a darker step; baits 3.4x and sat on the block, signs raised.
 - Sculpt priority (`SCULPT_RANK`) lets thin parts (bands, bug, fins) claim voxels before the big masses.
+
+## 109. Environment pass: pools, mounds, borders, Volcano glare (2026-12-02)
+- Feature pools (swamp water, tar, lava, sand, ice) are now a surface inside a raised studded rim with stepped corners, plus lily pads / tar bubbles / glowing lava blobs / ice chunks breaking the surface. The old flat painted squares had no depth. Lava pools sit in black basalt lips; Volcano pools 22 -> 12.
+- Two or three stacked studded mounds per area hug the walls (out of the flight lane); landings now stay 40 studs clear of the walls (CanyonMath.LandingPoint) so bait never lands inside one.
+- Area borders blend: stud tiles of the previous area's floor scatter into the next one, thinning out.
+- Volcano: the giant volcano props' lava streams are flat orange instead of neon (at that size neon bloomed into a solid wall of yellow/red glare); the crater lights, embers and lava pools carry the heat.
+- Pools, geysers and scattered props check a per-floor footprint list so nothing overlaps.
+- Budget: rims/mounds textured only on faces seen from the rim. Workspace ~10.7k instances, ~3.7k textures, ~4.4k parts (from ~3.6k parts / 2.7k textures after the phone trim; the new plinths, pads and pools account for it).
