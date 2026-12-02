@@ -41,6 +41,12 @@ return {
         DailyClaim = true,
         QuestComplete = true,
         CodeRedeemed = true,
+        StreakMilestone = true,
+        PlaytimeGift = true,
+        IndexMilestone = true,
+        GroupChest = true,
+        ReferralCredited = true,
+        StarterOfferShown = true,
     },
 
     -- Client-reported UI events allowed through the UI remote

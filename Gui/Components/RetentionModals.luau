@@ -17,6 +17,7 @@ local Theme = require(ReplicatedStorage.Shared.Theme)
 local Format = require(ReplicatedStorage.Shared.Format)
 local QuestPicker = require(ReplicatedStorage.Shared.QuestPicker)
 local RetentionConfig = require(ReplicatedStorage.Config.RetentionConfig)
+local Rewards = require(ReplicatedStorage.Shared.Rewards)
 local UI = require(script.Parent.UI)
 local Nav = require(script.Parent.Nav)
 local SoundController = require(ReplicatedStorage.ClientModules.SoundController)
@@ -31,9 +32,13 @@ local function Feedback(tResult, sOkPrefix: string, sSound: string?)
         V.Toast:set("") -- clear
         local iId = os.clock() * 1000 // 1
         local tPush = table.clone(peek(V.Announcements))
-        table.insert(tPush, { Id = iId, Text = sOkPrefix .. (tResult.Got or ""), Kind = "Purchase" })
+        local sText = sOkPrefix .. (tResult.Got or "")
+        if tResult.Tomorrow then
+            sText ..= `\nCome back tomorrow for {tResult.Tomorrow}!`
+        end
+        table.insert(tPush, { Id = iId, Text = sText, Kind = "Purchase" })
         V.Announcements:set(tPush)
-        task.delay(4, function()
+        task.delay(if tResult.Tomorrow then 6 else 4, function()
             local tNow = table.clone(peek(V.Announcements))
             for i, t in tNow do
                 if t.Id == iId then table.remove(tNow, i) break end
@@ -41,18 +46,15 @@ local function Feedback(tResult, sOkPrefix: string, sSound: string?)
             V.Announcements:set(tNow)
         end)
     else
-        local tReasons = { Claimed = "Already claimed today!", NotDone = "Not finished yet!", Invalid = "That code doesn't exist.", Used = "You already used that code.", Cash = "Not enough cash yet!", Distance = "Reach the Ice Age first!" }
+        local tReasons = { Claimed = "Already claimed today!", NotDone = "Not finished yet!", Invalid = "That code doesn't exist.", Used = "You already used that code.", Cash = "Not enough cash yet!", Distance = "Reach the Volcano first!", NotMember = "Join the group first!" }
         V.Toast:set(tReasons[tResult and tResult.Reason or ""] or "Try again in a moment.")
     end
 end
 
-local function RewardLabel(t): string
-    if t.Kind == "Cash" then return "Cash" end
-    if t.Kind == "Reroll" then return `x{t.Amount} Reroll` end
-    return `{t.Multiplier}x Luck {t.Minutes}m`
-end
+local RewardLabel = Rewards.Label
 
 local M = {}
+M.Feedback = Feedback
 
 function M.Rewards(scope)
     local oClaim = Remote:GetFunction("ClaimDaily")
@@ -92,7 +94,7 @@ function M.Rewards(scope)
         Name = "Rewards",
         Title = scope:Computed(function(use) return `Daily Rewards  (streak {use(V.DailyStreak)})` end),
         Variant = "Gold",
-        Size = UDim2.fromOffset(980, 520),
+        Size = UDim2.fromOffset(980, 590),
         OnClose = Nav.Close,
         [Children] = {
             scope:New("Frame")({
@@ -116,7 +118,27 @@ function M.Rewards(scope)
                     if peek(bClaimable) then Feedback(oClaim:InvokeServer(), "Daily reward: ") end
                 end,
             }),
-            UI.Text(scope, { Text = "Have a code?", TextSize = 26, Color = Theme.Ink, NoStroke = true, Position = UDim2.fromOffset(0, 286), Size = UDim2.new(1, 0, 0, 30) }),
+            -- What's next: tomorrow's reward and the next streak prize (the reason to come back).
+            UI.Text(scope, {
+                Name = "NextUp",
+                Text = scope:Computed(function(use)
+                    use(V.Now)
+                    local iLast, iStreak, iToday = use(V.LastDailyDay), use(V.DailyStreak), QuestPicker.Today()
+                    local iClaimNext = if iLast == iToday then iStreak + 1 elseif iLast == iToday - 1 then iStreak + 1 else 1
+                    local tNextDay = RetentionConfig.Daily[((iClaimNext - 1) % #RetentionConfig.Daily) + 1]
+                    local sFirst = if iLast == iToday
+                        then `Tomorrow (in {Format.Duration(Rewards.SecondsToMidnight())}): {RewardLabel(tNextDay)}`
+                        else `Today: {RewardLabel(tNextDay)}`
+                    local tMilestone = Rewards.NextStreakMilestone(iClaimNext)
+                    if not tMilestone then return sFirst end
+                    local iDays = tMilestone.Day - iClaimNext + (if iLast == iToday then 1 else 0)
+                    local sWhen = if iDays <= 0 then "claim today to get it!" elseif iDays == 1 then "tomorrow!" else `in {iDays} days`
+                    return `{sFirst}\nDay {tMilestone.Day} streak prize: {RewardLabel(tMilestone.Reward)}, {sWhen}`
+                end),
+                TextSize = 22, Color = Theme.Variants.Purple[2], NoStroke = true, TextWrapped = true,
+                Position = UDim2.fromOffset(0, 266), Size = UDim2.new(1, 0, 0, 60),
+            }),
+            UI.Text(scope, { Text = "Have a code?", TextSize = 26, Color = Theme.Ink, NoStroke = true, Position = UDim2.fromOffset(0, 346), Size = UDim2.new(1, 0, 0, 30) }),
             scope:New("TextBox")({
                 Name = "CodeBox",
                 PlaceholderText = "Enter code",
@@ -127,7 +149,7 @@ function M.Rewards(scope)
                 TextColor3 = Theme.Ink,
                 BackgroundColor3 = Color3.new(1, 1, 1),
                 AnchorPoint = Vector2.new(1, 0),
-                Position = UDim2.new(0.5, 90, 0, 326),
+                Position = UDim2.new(0.5, 90, 0, 386),
                 Size = UDim2.fromOffset(420, 70),
                 [Out("Text")] = sCode,
                 [Children] = { UI.Corner(scope, 14), UI.Stroke(scope, 3) },
@@ -137,7 +159,7 @@ function M.Rewards(scope)
                 Variant = "Purple",
                 Text = "REDEEM",
                 TextSize = 28,
-                Position = UDim2.new(0.5, 104, 0, 326),
+                Position = UDim2.new(0.5, 104, 0, 386),
                 Size = UDim2.fromOffset(200, 70),
                 OnClick = function()
                     local s = peek(sCode)

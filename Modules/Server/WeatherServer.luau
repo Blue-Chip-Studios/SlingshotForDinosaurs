@@ -66,7 +66,24 @@ function mWeather.GetSizeLuck(self): number
     return tEvent and tEvent.SizeLuck or 1
 end
 
+-- Weekend luck (WeatherConfig.Weekend): Saturday 00:00 to Monday 00:00 UTC. Returns (multiplier, endsAt).
+local function WeekendLuck(nNow: number): (number, number)
+    local tCfg = WeatherConfig.Weekend
+    if not tCfg or not tCfg.Enabled then return 1, 0 end
+    local iDay = math.floor(nNow / 86400)
+    local iWeekday = (iDay + 4) % 7 -- 0 = Sunday (1970-01-01 was a Thursday)
+    if iWeekday == 6 then return tCfg.Multiplier, (iDay + 2) * 86400 end
+    if iWeekday == 0 then return tCfg.Multiplier, (iDay + 1) * 86400 end
+    return 1, 0
+end
+
 function mWeather.GetServerLuck(self): number
+    local nNow = Now()
+    return (if nNow < nLuckEndsAt then nLuck else 1) * (WeekendLuck(nNow))
+end
+
+-- Admin/event luck only (without the weekend bonus).
+function mWeather.GetAdminLuck(self): number
     return if Now() < nLuckEndsAt then nLuck else 1
 end
 
@@ -115,6 +132,14 @@ function mWeather.Update(self)
     if nNow >= nLuckEndsAt and nLuck ~= 1 then
         nLuck = 1
         Workspace:SetAttribute("ServerLuck", 1)
+    end
+    local nWeekend, nWeekendEnds = WeekendLuck(nNow)
+    if Workspace:GetAttribute("WeekendLuck") ~= nWeekend then
+        Workspace:SetAttribute("WeekendLuck", nWeekend)
+        Workspace:SetAttribute("WeekendLuckEndsAt", nWeekendEnds)
+        if nWeekend > 1 and sLastWeather ~= nil then
+            oAnnounce:FireAllClients({ Text = `WEEKEND LUCK x{nWeekend} is ON until Monday!`, Kind = "Event" })
+        end
     end
     if sType ~= sLastWeather then
         sLastWeather = sType

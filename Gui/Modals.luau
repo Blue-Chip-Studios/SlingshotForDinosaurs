@@ -31,6 +31,8 @@ local ExclusiveRotation = require(ReplicatedStorage.Shared.ExclusiveRotation)
 local UI = require(script.Parent.Components.UI)
 local Nav = require(script.Parent.Components.Nav)
 local SoundController = require(ReplicatedStorage.ClientModules.SoundController)
+local Rewards = require(ReplicatedStorage.Shared.Rewards)
+local GrowthModals = require(script.Parent.Components.GrowthModals)
 
 local Children, OnEvent, Out, peek = Fusion.Children, Fusion.OnEvent, Fusion.Out, Fusion.peek
 local V = Store.Values
@@ -173,7 +175,8 @@ local function ShopItemCard(scope, sKind: string, iTier: number, tItem)
 end
 
 -- Pet card: plush portrait, rarity, perk, then Buy (cash or Robux) / Equip / Equipped.
-local PET_TINT = { Golden = Color3.fromHex("FFD86B"), Cosmic = Color3.fromHex("C9A6FF") }
+local PET_TINT = { Golden = Color3.fromHex("FFD86B"), Cosmic = Color3.fromHex("C9A6FF"), Frost = Color3.fromHex("BDEBFF"),
+    Magma = Color3.fromHex("FF9A70"), Toxic = Color3.fromHex("C8F27A") }
 local function PetCard(scope, i: number, tPet)
     local tRarity = PetConfig.Rarities[tPet.Rarity]
     local tProduct = tPet.ProductKey and MonetizationConfig.Products[tPet.ProductKey]
@@ -199,16 +202,18 @@ local function PetCard(scope, i: number, tPet)
                 Variant = scope:Computed(function(use)
                     if use(bEquipped) then return "Grey" end
                     if use(bOwned) then return "Green" end
+                    if tPet.Source then return "Grey" end
                     if tProduct then return "Purple" end
                     return if use(bAfford) then "Orange" else "Red"
                 end),
                 Text = scope:Computed(function(use)
                     if use(bEquipped) then return "EQUIPPED" end
                     if use(bOwned) then return "EQUIP" end
+                    if tPet.Source then return tPet.Source end -- reward pet: how to unlock it
                     if tProduct then return `R$ {tProduct.Price}` end
                     return Format.Cash(nCash or 0)
                 end),
-                TextSize = 26,
+                TextSize = if tPet.Source then 18 else 26,
                 Position = UDim2.new(0, 10, 1, -70),
                 Size = UDim2.new(1, -20, 0, 58),
                 OnClick = function()
@@ -216,6 +221,8 @@ local function PetCard(scope, i: number, tPet)
                         Nav.EquipPet("") -- tap again to put the pet away
                     elseif peek(bOwned) then
                         Nav.EquipPet(tPet.Id)
+                    elseif tPet.Source then
+                        V.Toast:set(`Unlock it: {tPet.Source}!`)
                     elseif tProduct then
                         Nav.PromptProduct(tPet.ProductKey)
                     else
@@ -365,9 +372,12 @@ local function Index(scope)
             return `Dino Index  {n}/{iSpecies * #DinoConfig.Mutations}`
         end),
         Variant = "Blue",
-        Size = UDim2.fromOffset(1000, 600),
+        Size = UDim2.fromOffset(1000, 640),
         OnClose = Nav.Close,
-        [Children] = Grid(scope, { CellSize = UDim2.fromOffset(230, 150), [Children] = tCards }),
+        [Children] = {
+            GrowthModals.IndexStrip(scope),
+            Grid(scope, { CellSize = UDim2.fromOffset(230, 150), Position = UDim2.fromOffset(0, 84), Size = UDim2.new(1, 0, 1, -84), [Children] = tCards }),
+        },
     })
 end
 
@@ -488,6 +498,47 @@ local function OfferCard(scope, props)
     })
 end
 
+-- Today's discounted deal: rotates at UTC midnight, one buy per day.
+local function DealCard(scope)
+    local tDeal = scope:Computed(function(use)
+        return Rewards.TodayDeal(math.floor(use(V.Now) / 86400))
+    end)
+    local bBought = scope:Computed(function(use) return use(V.DealDay) == math.floor(use(V.Now) / 86400) end)
+    return Card(scope, {
+        Name = "DailyDeal",
+        LayoutOrder = 0,
+        Visible = scope:Computed(function(use) return Purchasable(MonetizationConfig.Products[use(tDeal).Key]) end),
+        [Children] = {
+            UI.Chip(scope, { Text = "TODAY ONLY", Color = Theme.Variants.Red[1], AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Height = 30, TextSize = 18 }),
+            UI.Icon(scope, { Key = scope:Computed(function(use) return use(tDeal).Icon end), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 36), Size = UDim2.fromOffset(60, 60) }),
+            UI.Text(scope, { Text = scope:Computed(function(use) return (MonetizationConfig.Products[use(tDeal).Key].Name:gsub("^Deal: ", "")) end),
+                TextSize = 26, TextScaled = true, Position = UDim2.fromOffset(10, 98), Size = UDim2.new(1, -20, 0, 32) }),
+            UI.Text(scope, {
+                Text = scope:Computed(function(use)
+                    local t = use(tDeal)
+                    local nPrice = MonetizationConfig.Products[t.Key].Price
+                    local iOff = math.floor((1 - nPrice / t.Was) * 100 + 0.5)
+                    return `{t.Text}\n<s>R$ {t.Was}</s>  {iOff}% OFF\nNew deal in {Format.Duration(Rewards.SecondsToMidnight())}`
+                end),
+                RichText = true, TextSize = 19, Color = Theme.Ink, NoStroke = true, Font = Theme.Body, TextWrapped = true,
+                Position = UDim2.fromOffset(10, 130), Size = UDim2.new(1, -20, 0, 116), YAlign = Enum.TextYAlignment.Top,
+            }),
+            UI.Button(scope, {
+                Variant = scope:Computed(function(use) return if use(bBought) then "Grey" else "Green" end),
+                Text = scope:Computed(function(use)
+                    return if use(bBought) then "BOUGHT TODAY" else `R$ {MonetizationConfig.Products[use(tDeal).Key].Price}`
+                end),
+                TextSize = 28,
+                Position = UDim2.new(0, 10, 1, -70),
+                Size = UDim2.new(1, -20, 0, 60),
+                OnClick = function()
+                    if not peek(bBought) then Nav.PromptProduct(peek(tDeal).Key) end
+                end,
+            }),
+        },
+    })
+end
+
 local function Offer(scope)
     -- Limited exclusive: whichever dino the rotation has on sale right now.
     local tRot = MonetizationConfig.ExclusiveRotation
@@ -497,6 +548,10 @@ local function Offer(scope)
         return { Entry = tEntry, EndsAt = nEndsAt }
     end)
     local tCards = {
+        DealCard(scope),
+        OfferCard(scope, { Key = "LuckyStart", Icon = "Icon_Star", LayoutOrder = 2,
+            Description = "2x luck for 30 minutes + 1 Mutation Reroll. The best first buy! One time only.",
+            Visible = scope:Computed(function(use) return not use(V.LuckyStartBought) and Purchasable(MonetizationConfig.Products.LuckyStart) end) }),
         OfferCard(scope, { Key = "ExclusiveDino", LayoutOrder = 1,
             Icon = scope:Computed(function(use) return use(tCurrent).Entry.Species end),
             Title = scope:Computed(function(use) return use(tCurrent).Entry.Name end),
@@ -697,7 +752,8 @@ end
 return function(scope, props)
     local RetentionModals = require(script.Parent.Components.RetentionModals)
     local tBuilders = { Shop = Shop, Index = Index, Passes = Passes, Offer = Offer, Reroll = Reroll, Admin = Admin,
-        Rewards = RetentionModals.Rewards, Quests = RetentionModals.Quests, Rebirth = RetentionModals.Rebirth, Gift = RetentionModals.Gift }
+        Rewards = RetentionModals.Rewards, Quests = RetentionModals.Quests, Rebirth = RetentionModals.Rebirth, Gift = RetentionModals.Gift,
+        Gifts = GrowthModals.Gifts, Friends = GrowthModals.Friends, StarterOffer = GrowthModals.StarterOffer }
     local tModals = {}
     for sName, fnBuild in tBuilders do
         local oModal = fnBuild(scope)

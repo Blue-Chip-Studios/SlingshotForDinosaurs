@@ -28,6 +28,9 @@ local PlayerDataServer = require(ServerStorage.ServerModules.PlayerDataServer)
 local AnalyticsServer = require(ServerStorage.ServerModules.AnalyticsServer)
 local EnclosureServer = require(ServerStorage.ServerModules.EnclosureServer)
 local BadgeServer = require(ServerStorage.ServerModules.BadgeServer)
+local PetServer = require(ServerStorage.ServerModules.PetServer)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Rewards = require(ReplicatedStorage.Shared.Rewards)
 
 local tBusy: { [Player]: boolean } = {}
 
@@ -55,21 +58,33 @@ function mRetention.AddLuckBoost(self, oPlayer: Player, nMultiplier: number, nMi
     PlayerDataServer:Set(oPlayer, "LuckBoostEndsAt", nEnds + nMinutes * 60)
 end
 
--- Applies a reward table; returns a short description for the UI.
+-- Applies a reward table (and its Bonus, if any); returns a short description for the UI.
 function mRetention.Grant(self, oPlayer: Player, tReward, sSource: string): string
+    local sGot = ""
     if tReward.Kind == "Cash" then
         local nAmount = math.max(tReward.Min or 0, math.floor(EnclosureServer:GetIncome(oPlayer) * 60 * (tReward.Minutes or 1)))
         PlayerDataServer:AddCash(oPlayer, nAmount)
         AnalyticsServer:Economy(oPlayer, Enum.AnalyticsEconomyFlowType.Source, "Cash", nAmount, PlayerDataServer:Get(oPlayer, "Cash") or 0, Enum.AnalyticsEconomyTransactionType.Gameplay.Name, sSource)
-        return "$" .. tostring(nAmount)
+        sGot = Format.Cash(nAmount)
     elseif tReward.Kind == "Reroll" then
         PlayerDataServer:Set(oPlayer, "Rerolls", (PlayerDataServer:Get(oPlayer, "Rerolls") or 0) + tReward.Amount)
-        return `{tReward.Amount} Reroll`
+        sGot = if tReward.Amount == 1 then "1 Reroll" else `{tReward.Amount} Rerolls`
     elseif tReward.Kind == "Luck" then
         self:AddLuckBoost(oPlayer, tReward.Multiplier, tReward.Minutes)
-        return `{tReward.Multiplier}x Luck {tReward.Minutes}m`
+        sGot = `{tReward.Multiplier}x Luck {tReward.Minutes}m`
+    elseif tReward.Kind == "Pet" then
+        local tPet = PetConfig.Get(tReward.Pet)
+        if tPet and PetServer:Grant(oPlayer, tPet.Id, sSource) then
+            sGot = tPet.Name .. " pet!"
+        else
+            -- Already owned: cash instead, so a repeat milestone still feels like a reward.
+            sGot = self:Grant(oPlayer, { Kind = "Cash", Minutes = RetentionConfig.PetFallbackMinutes, Min = 5000 }, sSource)
+        end
     end
-    return ""
+    if tReward.Bonus then
+        sGot ..= " + " .. self:Grant(oPlayer, tReward.Bonus, sSource)
+    end
+    return sGot
 end
 
 -- ===== Luck / multipliers used by LaunchServer and TrainingServer =====
@@ -157,13 +172,18 @@ function mRetention.PreloadAsync(self)
             local iSlot = ((iStreak - 1) % #RetentionConfig.Daily) + 1
             local tReward = RetentionConfig.Daily[iSlot]
             local sGot = self:Grant(oPlayer, tReward, "DailyReward")
-            if tReward.Bonus then
-                sGot ..= " + " .. self:Grant(oPlayer, tReward.Bonus, "DailyReward")
+            for _, tMilestone in RetentionConfig.StreakMilestones do
+                if tMilestone.Day == iStreak then
+                    sGot ..= ` + {iStreak}-day streak: ` .. self:Grant(oPlayer, tMilestone.Reward, "StreakMilestone")
+                    AnalyticsServer:Custom(oPlayer, "StreakMilestone", iStreak)
+                end
             end
             PlayerDataServer:Set(oPlayer, "DailyStreak", iStreak)
             PlayerDataServer:Set(oPlayer, "LastDailyDay", iDay)
             AnalyticsServer:Custom(oPlayer, "DailyClaim", iStreak)
-            tResult = { Ok = true, Got = sGot, Streak = iStreak }
+            -- Tell them what tomorrow brings: the reason to come back.
+            local tTomorrow = RetentionConfig.Daily[(iStreak % #RetentionConfig.Daily) + 1]
+            tResult = { Ok = true, Got = sGot, Streak = iStreak, Tomorrow = Rewards.Label(tTomorrow) }
         end
         tBusy[oPlayer] = nil
         return tResult

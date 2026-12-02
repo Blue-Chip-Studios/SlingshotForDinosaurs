@@ -22,5 +22,30 @@ return {
     Messages = {
         -- "🎁 {giver} gifted you the {pass} pass! Hop in to use it."
         GiftReceived = { MessageId = "7a95acfe-c3ef-9d4f-aa1b-56b9928a79a0", Params = { "giver", "pass" } },
+        -- Scheduled (see Schedule below). Create each string in Creator Dashboard >
+        -- Engagement > Notifications with exactly this text, then paste its id here.
+        -- "🎁 Your Day {day} reward is ready: {reward}! Keep your streak going."
+        DailyReady = { MessageId = "", Params = { "day", "reward" } },
+        -- "🦖 Your dino park is full of cash! Come collect it."
+        ParkFull = { MessageId = "", Params = {} },
+        -- "✨ A new limited dino just arrived: {dino}! Only here for a short time."
+        NewExclusive = { MessageId = "", Params = { "dino" } },
+    },
+
+    --[[
+        Scheduled notifications. When a player leaves, these are queued in a
+        MemoryStore sorted map; every running server sends the ones that are due.
+        Rejoining cancels a player's queue. Nothing is queued while the secret is missing.
+    ]]
+    Schedule = {
+        QueueName = "SFD_NotifyQueue",
+        PollSeconds = 60,
+        -- Daily reward: at least MinHoursAfterLeave after they left, and after the next UTC midnight.
+        DailyMinHoursAfterLeave = 18,
+        DailyAfterMidnightMinutes = 60,
+        -- Park full: when offline earnings hit their cap, only if that's well before the daily one.
+        ParkFullMinGapHours = 3,
+        -- New limited dino: only if the next rotation starts within this many hours of leaving.
+        NewExclusiveWithinHours = 72,
     },
 }

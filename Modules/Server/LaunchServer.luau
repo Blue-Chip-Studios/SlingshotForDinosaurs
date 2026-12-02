@@ -186,7 +186,7 @@ local function Finalise(oPlayer: Player, tFlight: Flight)
         local sName = sPrefix .. DinoConfig.Species[sSpecies].Name
         if sTier == "Mythic" then
             -- The whole server shares the moment: big banner and a luck blessing for everyone.
-            if WeatherServer:GetServerLuck() < MYTHIC_LUCK then
+            if WeatherServer:GetAdminLuck() < MYTHIC_LUCK then
                 WeatherServer:SetServerLuck(MYTHIC_LUCK, MYTHIC_SECONDS)
             end
             oAnnounce:FireAllClients({ Text = `MYTHIC! {oPlayer.DisplayName} caught a {sName}! Everyone gets 2x luck for 2 minutes!`, Kind = "Mythic", Mutation = sMutation, UserId = oPlayer.UserId })

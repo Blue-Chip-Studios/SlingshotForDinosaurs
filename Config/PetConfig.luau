@@ -9,6 +9,9 @@
     (MonetizationConfig.Products[ProductKey]); Id = 0 there means "not created on Roblox
     yet" (hidden live, simulated in Studio).
 
+    Reward pets have an empty Price and a Source (how to unlock them). They come from login
+    streaks, Index milestones, invites and the group; the shop shows them locked with the Source.
+
     Perks multiply one stat while the pet is equipped:
         Cash  = enclosure income (online and offline)
         Power = Power from training
@@ -18,7 +21,7 @@
 export type Pet = {
     Id: string, Name: string, Species: string, Mutation: string?, Rarity: string,
     Perk: string, Bonus: number, Price: { Cash: number?, Robux: number? }, ProductKey: string?,
-    Scale: number?, Flies: boolean?,
+    Scale: number?, Flies: boolean?, Source: string?,
 }
 
 local PetConfig = {}
@@ -48,6 +51,15 @@ PetConfig.List = {
     { Id = "BabyRex", Name = "Baby T-Rex", Species = "TRex", Rarity = "Legendary", Perk = "Cash", Bonus = 0.30, Price = { Cash = 3000000000 } },
     { Id = "GoldenRex", Name = "Golden Baby Rex", Species = "TRex", Mutation = "Golden", Rarity = "Mythic", Perk = "Cash", Bonus = 0.50, Price = { Robux = 399 }, ProductKey = "Pet_GoldenRex" },
     { Id = "CosmicPtero", Name = "Cosmic Pterodactyl", Species = "Pteranodon", Mutation = "Cosmic", Rarity = "Mythic", Perk = "Luck", Bonus = 0.25, Price = { Robux = 299 }, ProductKey = "Pet_CosmicPtero", Flies = true },
+    -- Reward pets: unlocked by streaks, the Index, invites and the group (RetentionConfig / SocialConfig).
+    { Id = "GroupCompy", Name = "Club Compy", Species = "Compy", Mutation = "Golden", Rarity = "Rare", Perk = "Cash", Bonus = 0.10, Price = {}, Source = "Join the group" },
+    { Id = "StreakRaptor", Name = "Loyal Raptor", Species = "Velociraptor", Mutation = "Frost", Rarity = "Rare", Perk = "Luck", Bonus = 0.10, Price = {}, Source = "7-day login streak" },
+    { Id = "FriendDilo", Name = "Buddy Dilo", Species = "Dilophosaurus", Mutation = "Toxic", Rarity = "Epic", Perk = "Luck", Bonus = 0.15, Price = {}, Source = "Invite 3 friends" },
+    { Id = "IndexAnkylo", Name = "Golden Ankylo", Species = "Ankylosaurus", Mutation = "Golden", Rarity = "Epic", Perk = "Power", Bonus = 0.15, Price = {}, Source = "Index: find 50" },
+    { Id = "StreakBrachio", Name = "Royal Brachio", Species = "Brachiosaurus", Mutation = "Golden", Rarity = "Legendary", Perk = "Cash", Bonus = 0.30, Price = {}, Source = "30-day login streak" },
+    { Id = "FriendTrike", Name = "Magma Trike", Species = "Triceratops", Mutation = "Magma", Rarity = "Legendary", Perk = "Cash", Bonus = 0.25, Price = {}, Source = "Invite 10 friends" },
+    { Id = "IndexDiplo", Name = "Frost Diplodocus", Species = "Diplodocus", Mutation = "Frost", Rarity = "Legendary", Perk = "Cash", Bonus = 0.25, Price = {}, Source = "Index: find 150" },
+    { Id = "IndexQuetzal", Name = "Cosmic Quetzal", Species = "Quetzalcoatlus", Mutation = "Cosmic", Rarity = "Mythic", Perk = "Luck", Bonus = 0.35, Price = {}, Source = "Complete the Index", Flies = true },
 } :: { Pet }
 
 local tById: { [string]: Pet } = {}

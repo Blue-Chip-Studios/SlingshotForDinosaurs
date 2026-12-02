@@ -53,6 +53,17 @@ local tValues = {
     PerfectStreak = 0,
     ExclusiveDinos = {},
     GiftedPasses = {},
+    WeekendLuck = 1,
+    WeekendLuckEndsAt = 0,
+    PlaytimeDay = 0,
+    PlaytimeSeconds = 0,
+    PlaytimeClaimed = {},
+    IndexRewardsClaimed = {},
+    GroupChestDay = 0,
+    Referrals = {},
+    StarterOfferShown = 0,
+    LuckyStartBought = false,
+    DealDay = 0,
     GiftPass = "", -- pass key chosen in the Gift picker
     Pets = {}, -- [PetId] = true (owned pets)
     EquippedPet = "",

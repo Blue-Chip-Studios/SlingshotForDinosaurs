@@ -56,5 +56,20 @@ return {
         FavoritePrompted = false,
         Pets = {}, -- [PetId] = true (PetConfig)
         EquippedPet = "", -- PetId following the player ("" = none)
+        -- Playtime gifts (per UTC day)
+        PlaytimeDay = 0,
+        PlaytimeSeconds = 0,
+        PlaytimeClaimed = {}, -- ["<gift index>"] = true
+        IndexRewardsClaimed = {}, -- ["<milestone count>"] = true
+        -- Group perks
+        GroupChestDay = 0,
+        -- Referrals (SocialConfig.Referral)
+        ReferredBy = 0, -- inviter's UserId (0 = none)
+        ReferralCredited = false, -- this player has counted for their inviter
+        Referrals = {}, -- ["<friend UserId>"] = unix time credited
+        -- Offers
+        StarterOfferShown = 0, -- sessions the starter pack popup has been shown in
+        LuckyStartBought = false,
+        DealDay = 0, -- UTC day the daily deal was last bought
     },
 }

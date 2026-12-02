@@ -69,6 +69,8 @@ function mData.PreloadAsync(self)
     MirrorAttribute(Workspace, "NextWeatherAt", "NextWeatherAt", 0)
     MirrorAttribute(Workspace, "ServerLuck", "ServerLuck", 1)
     MirrorAttribute(Workspace, "ServerLuckEndsAt", "ServerLuckEndsAt", 0)
+    MirrorAttribute(Workspace, "WeekendLuck", "WeekendLuck", 1)
+    MirrorAttribute(Workspace, "WeekendLuckEndsAt", "WeekendLuckEndsAt", 0)
 end
 
 function mData.StartAsync(self)

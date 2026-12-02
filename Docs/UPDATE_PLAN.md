@@ -2,47 +2,66 @@
 
 The working plan for post-launch updates. Claude (or anyone on the team) should read this before planning an update, then update the **Log** at the bottom after shipping one.
 
+**The rhythm:** one **big update every week** (Thursday) and a **small update every 2–3 days** in between (Monday and Saturday). Every update, big or small, gets a group shout and a new code.
+
 ## 1. KPI targets
 
 Check them weekly with `powershell -NoProfile -ExecutionPolicy Bypass -File Tools/AnalyticsReport.ps1 -Days 14`. The report lands in `Docs/Analytics/`.
 
 | Metric | Launch floor | Good | Great | Report column / source |
 |---|---|---|---|---|
-| D1 retention | 15% | 25% | 35%+ | `D1 ret.` |
-| D7 retention | 4% | 8% | 12%+ | `D7 ret.` |
+| D1 retention | 10% | 20% | 30%+ | `D1 ret.` |
+| D7 retention | 1% | 4% | 8%+ | `D7 ret.` |
 | Playtime per DAU | 15 min | 25 min | 40 min+ | `Playtime/DAU (min)` |
 | Avg session | 8 min | 14 min | 20 min+ | `Session (min)` |
-| Payer conversion | 1% | 2.5% | 4%+ | `Payer CVR` |
+| Playthrough rate (store page to play) | top 50% | top 25% | top 10% | Creator Dashboard > Discovery |
+| Payer conversion | 0.5% | 1.5% | 3%+ | `Payer CVR` |
 | ARPDAU (R$) | 0.5 | 1.5 | 3+ | `ARPDAU` |
 | Onboarding: Joined to FirstCatch | 80% | 90% | 95%+ | Onboarding funnel |
 | Onboarding: FirstCatch to FirstUpgrade | 35% | 50% | 65%+ | Onboarding funnel |
 | Purchase prompt to success | 15% | 25% | 35%+ | Purchase funnel |
 
+Retention and growth systems to read in the report (custom events): `DailyClaim`, `StreakMilestone`, `PlaytimeGift` (value = minutes), `IndexMilestone`, `GroupChest`, `InviteSent`, `ReferralCredited`, `StarterOfferShown`, `QuestComplete`.
+
 ### Decision rules (what to fix first)
 
 1. **Joined to FirstCatch under 80%:** FTUE problem. Check the GuideController arrow, the launch button size on phones, and load time (`[WorldBuilder] assets ready in` should be under 3 s).
-2. **D1 under 15% but onboarding fine:** the first-session goal is unclear. Tune the NextGoal bar, the early biome distances (`DinoConfig` MinMeters) and the first shop prices (`ShopConfig`).
-3. **D7 low, D1 fine:** not enough to come back for. Ship content (new species or biome), a new quest pool, or a weekend event.
-4. **Playtime low:** players stall in a biome. Check the `BiomesReached` progression events, then lower the next biome's distance or raise training gains.
-5. **Payer CVR low, purchase funnel fine:** offers aren't seen. Check `OfferOpened` / `ProductViewed` counts, try the starter pack earlier, and change the badge timing.
-6. **Purchase prompt-to-success low:** price or value problem. Try one change at a time (price, or what's in it), and keep it for at least 3 days.
-7. **Ad campaign D1 below organic D1:** the ad creative mis-sells the game. Change the thumbnail or creative before raising spend.
+2. **D1 under 10% but onboarding fine:** the first-session goal or the reason to return is unclear. Check `PlaytimeGift` counts (do players reach the 10- and 15-minute gifts?), `DailyClaim` with streak 2, then tune the NextGoal bar, early biome distances (`DinoConfig` MinMeters) and first shop prices (`ShopConfig`).
+3. **D7 low, D1 fine:** not enough to come back for. Ship content (new species or area), refresh the quest pool, check `StreakMilestone` 3/7 counts and `IndexMilestone` counts, and run a weekend event.
+4. **Playtime low:** check which `PlaytimeGift` minutes most players stop at. Move a juicier gift just past that point (`RetentionConfig.PlaytimeGifts`), and check `BiomesReached` for an area where players stall.
+5. **Invites low (`InviteSent` under 2% of DAU):** raise `SocialConfig.Referral.PerFriendReward`, or move a pet to the 1-friend step.
+6. **Payer CVR low, purchase funnel fine:** offers aren't seen. Check `StarterOfferShown`, `OfferOpened` and `ProductViewed`; try `MonetizationConfig.StarterOffer.AfterLaunches` lower, or reorder `DailyDeals`.
+7. **Purchase prompt-to-success low:** price or value problem. Change one thing at a time (price, or what's in it) and keep it for at least 3 days.
+8. **Ad campaign D1 below organic D1:** the ad creative mis-sells the game. Change the thumbnail or creative before raising spend.
 
 Change **one lever per area per week** so its effect can be read in the data.
 
-## 2. Weekly rhythm
+## 2. What's in the game for each metric
 
-| Day | What |
+| Metric | Systems (config) |
 |---|---|
-| Monday | Run the analytics report, compare against targets, pick the week's focus with the decision rules. |
-| Tue to Wed | Build the update (one headline feature + balance changes). Playtest in Studio and check the console. |
-| Thursday | Publish. Update the game description's "UPDATE" line, post in the group shout and Discord, and add a new code (`RetentionConfig.Codes`). |
-| Saturday | **Admin Abuse hour** (same time every week, announce on Thursday): admin panel for server luck x5, 2 Meteor Storms, a Rare Spawn. |
-| Sunday | Read weekend data: event joins, peak CCU, revenue. |
+| D1 | Daily reward auto-opens on join (`PopupController`), "come back tomorrow for X" after claiming, tomorrow + next streak prize shown in Rewards, offline cash, notifications for "daily reward ready" and "park full" |
+| D7 | 7-day streak + milestones at day 3/7/14/30 (`RetentionConfig.StreakMilestones`, pets at 7 and 30), Index milestones with pets (`IndexMilestones`), weekly quest, limited dino rotation, rebirth |
+| Playtime | Playtime gifts at 2/5/10/15/20/30/45/60 minutes per day (`PlaytimeGifts`), 20-minute weather cycle, daily quests |
+| Sharing | Invite rewards for both players + pets at 3 and 10 friends (`SocialConfig.Referral`), +10% luck per friend in the server |
+| Group | Members get +10% cash, the Club Compy pet and a free chest every day (`SocialConfig.GroupChest`) |
+| Buying | Starter pack popup (`StarterOffer`), R$25 Lucky Start, a rotating daily deal (`DailyDeals`), passes, gifts, limited dino |
 
-## 3. Limited dino calendar
+## 3. Weekly calendar
 
-These rotate automatically (`MonetizationConfig.ExclusiveRotation`, 14-day windows). Announce each new one in the update notes and the group shout. Players who've opted in can be sent a notification once a "NewExclusive" message exists (see section 6).
+| Day | Size | What |
+|---|---|---|
+| Monday | small | Run the analytics report, pick the week's focus with the decision rules. **Small update:** new code + quest pool or daily deal tweak. Group shout. |
+| Tue–Wed | | Build the big update. Playtest in Studio, check the console, phone-size screenshots. |
+| Thursday | **BIG** | **Big update** (headline from section 5). Update the game title tag ("[UPDATE]") and description, new code, group shout, Discord, notification if relevant. |
+| Saturday | small | **Small update:** weekend event (2x luck runs automatically every weekend, `WeatherConfig.Weekend`; add something on top, a limited bait, a new limited dino week). **Admin Abuse hour** at the same time every week (announce Thursday): server luck x5, 2 Meteor Storms, a Rare Spawn. Group shout. |
+| Sunday | | Read weekend data: event joins, peak CCU, revenue. |
+
+**Small update menu** (pick one each time, rotate so it never feels the same): new code · new quest in `QuestPool` · new `DailyDeals` entry · weekend luck event · limited bait for 3 days · balance pass (cheaper next area) · new playtime gift tier · new pet in the shop · a new Index milestone · new mutation odds during an event.
+
+## 4. Limited dino calendar
+
+These rotate automatically (`MonetizationConfig.ExclusiveRotation`, 14-day windows). Announce each in the update notes and the group shout. Opted-in players get the "NewExclusive" notification once its message id is set (section 7).
 
 | Window (UTC) | Limited dino |
 |---|---|
@@ -53,39 +72,58 @@ These rotate automatically (`MonetizationConfig.ExclusiveRotation`, 14-day windo
 | 2027-01-18 to 2027-02-01 | Golden Trike (Colossal Golden Triceratops) |
 | then repeats | Add new entries to `List` to extend; never reorder past entries, or owned dinos shift windows. |
 
-## 4. Roadmap (first 8 weeks)
+Option once D7 data exists: move to 7-day windows (`PeriodDays = 7`) so every Saturday small update brings a new limited dino. Only change it on a window boundary, and add more entries first.
 
-Each week has one headline feature. Pick content according to what the data says (section 1).
+## 5. Big update roadmap (first 8 weeks after launch)
 
-| Week | Headline | Also |
+Every area up to Sky Islands is already in the game. Each week has one headline, chosen by what the data says (section 1); swap the order if a metric is failing.
+
+| Week | Big update (Thursday) | Small updates (Mon / Sat) |
 |---|---|---|
-| 1 (launch) | Launch + LAUNCH code | Watch the funnels daily. Hotfix only. |
-| 2 | **Biome 6: Crystal Caves** (3 species, new mutation "Crystal") | Rebalance the biome 3 to 4 gap if playtime stalls. |
-| 3 | **Dino evolutions**: merge 3 of a kind into the next size | New daily quest types (Evolve, Merge). |
-| 4 | **Christmas event**: snow skybox, Frost Brachio limited, Gingerbread bait | Gift-pass promo banner ("Gift a pass this Christmas"). |
-| 5 | **Trading** (only if D7 is at least 8%; otherwise a retention feature) | Trade-safe item audit. |
-| 6 | **Biome 7: Sky Islands** | New slingshot and bait tier. |
-| 7 | **Clans / park visits**: visit friends' parks, like a park | Friend luck boost raised to +15% if invites are low. |
-| 8 | **Season 1 pass** (free + premium track, 30 days) | Review all prices against 6 weeks of data. |
+| 1 (launch) | Launch + LAUNCH code | Hotfixes only. Watch funnels daily. Sat: first Admin Abuse hour. |
+| 2 | **Dino evolutions:** merge 3 of a kind into the next size | Mon: new code. Sat: Evolve/Merge daily quests + weekend 2x luck. |
+| 3 | **Christmas event:** snow skybox, Gingerbread bait, Christmas Index page with a pet milestone | Mon: "Gift a pass" banner. Sat: Frost Brachio limited window starts (notification). |
+| 4 | **Area 11: Frozen Peaks** (3 species + secret Mythic) and a new slingshot/bait tier | Mon: new daily deals. Sat: Ice Age weather twice as often for the weekend. |
+| 5 | **Park visits:** visit and like friends' parks, "most liked park" board | Mon: social quest ("Visit a friend's park"). Sat: invite reward doubled for the weekend. |
+| 6 | **Trading** (only if D7 ≥ 4%; otherwise a second content week) | Mon: trade-safe audit. Sat: limited bait. |
+| 7 | **Clans:** team up for a shared clan Index with clan rewards | Mon: new code. Sat: clan weekend event. |
+| 8 | **Season 1 pass** (free + premium track, 30 days) | Mon: price review against 6 weeks of data. Sat: season kickoff event. |
 
-## 5. Ads and acquisition
+## 6. Group, ads and acquisition
 
-* **Sponsored ads (Roblox Ads Manager):** start at $10–20 a day once D1 is at least 20% organically. The report pulls `SponsoredAdsSpendUsd` and `SponsoredAdsClicks` by campaign, and D1 by `AcquisitionSource`. Scale a campaign only if its D1 is within 80% of organic D1.
+### Group posting schedule ("Blue Chip Games", 144483796)
+
+| When | Post |
+|---|---|
+| Thursday (big update) | Shout: what's new + the code. Example: "🦖 NEW: Dino Evolutions! Merge 3 dinos into a bigger one. Code: EVOLVE for 2x luck!" |
+| Monday (small update) | Shout: the new code and this week's limited dino. |
+| Saturday | Shout 1 hour before Admin Abuse: "Admin Abuse in 1 hour! 5x luck + Meteor Storms. Join now!" |
+| Every new limited dino | Shout with the dino's name and how long it stays. |
+
+Group description (set in the group settings): "Official group for Slingshot For Dinosaurs! Members get +10% cash, the exclusive Club Compy pet and a FREE chest every day. Codes are posted here first."
+
+### Ads and links
+
+* **Sponsored ads (Roblox Ads Manager):** start at $10–20 a day once D1 is at least 15% organically. The report pulls `SponsoredAdsSpendUsd` and `SponsoredAdsClicks` by campaign, and D1 by `AcquisitionSource`. Scale a campaign only if its D1 is within 80% of organic D1.
 * **External links (TikTok, YouTube, Discord):** always use a launchData tag so joins are attributed in our own events:
   `https://www.roblox.com/games/start?placeId=112349951625680&launchData=src%3Atiktok%3Acampaign1`
   The format is `src:<source>:<campaign>`. The report shows avg session minutes per source (`SessionEnd`, CustomField1).
-* **Thumbnails:** test 2 at a time with the Roblox thumbnail test. The report can add `ThumbnailQualifiedPTR`. Keep the winning style: chrome/pink logo top-left, cheering avatars, a giant mutated dino.
-* **Group:** "Blue Chip Games" (144483796) owns the game. Members get +10% income, and there's one auto join prompt after 15 launches. Use the group shout for every update.
+* **Thumbnails and icon (playthrough rate):** test 2–3 at a time with the Roblox thumbnail/icon tests once there's traffic. Keep the winning style: chrome/pink logo top-left, cheering avatars, a giant mutated dino.
 
-## 6. Pending setup (do when unblocked)
+## 7. Pending setup (do when unblocked)
 
-- [ ] **Badges:** add the API key permission `legacy-badges` (create/manage) for this universe, then run `bash Assets/Blender/scripts/create_badges.sh` and paste the ids into `Config/BadgeConfig.luau`. Free quota only, so it may take a few days.
-- [ ] **NewExclusive notification:** create the string in Creator Dashboard > Engagement > Notifications ("A new limited dino just arrived: {dino}!"), put the id in `Config/NotificationConfig.luau`, and add a send when the rotation changes (needs a scheduled sender; Roblox servers can only notify on events).
-- [ ] **Maturity questionnaire:** complete it so the rating can be All Ages / 9+.
-- [ ] **Analytics alerts:** once the game has live traffic (Roblox enrols it in performance monitoring), add `universe.analytics.alert:write` to the key and run `bash Tools/create_alerts.sh`.
+- [ ] **Notification messages:** give the API key in `.env` the permission `universe.notification-string:write`, then run `bash Tools/create_notifications.sh` and paste the 3 ids into `Config/NotificationConfig.luau` (or create them by hand in Creator Dashboard > Engagement > Notifications):
+  - DailyReady: "🎁 Your Day {day} reward is ready: {reward}! Keep your streak going."
+  - ParkFull: "🦖 Your dino park is full of cash! Come collect it."
+  - NewExclusive: "✨ A new limited dino just arrived: {dino}! Only here for a short time."
+  Sending also needs the `NotificationsKey` Roblox Secret (an Open Cloud key with `user.user-notification:write`). Without it nothing is queued.
+- [ ] **Maturity questionnaire:** complete it so the rating can be All Ages / 9+ (13+ hides the game from most of the target audience).
+- [ ] **Badges:** add the API key permission `legacy-badges` (create/manage) for this universe, then run `bash Assets/Blender/scripts/create_badges.sh` and paste the ids into `Config/BadgeConfig.luau`.
+- [ ] **Group description:** paste the text from section 6.
+- [ ] **Analytics alerts:** once the game has live traffic, add `universe.analytics.alert:write` to the key and run `bash Tools/create_alerts.sh`.
 - [ ] **Auto-translation:** turn it on in Creator Dashboard > Localization.
 
-## 7. Update checklist (every release)
+## 8. Update checklist (every release)
 
 1. Change only what the plan says. Note config changes in `Docs/DECISIONS.md`.
 2. Studio playtest: no new console errors, phone-size screenshot of any new UI.
@@ -94,8 +132,9 @@ Each week has one headline feature. Pick content according to what the data says
 5. Commit and push, publish, update the description, shout, and add a code.
 6. Next Monday: run the report and write the result in the Log below.
 
-## 8. Log
+## 9. Log
 
 | Date | Update | Result after 1 week |
 |---|---|---|
 | 2026-11-22 | Pre-launch: gifting, limited rotation, notifications, badges (pending ids), friend invites + luck, group perk, music, favourite prompt, session analytics | (launch pending) |
+| 2026-12-02 | Pre-launch growth pass: playtime gifts, daily reward auto-open + tomorrow preview + streak milestones, Index milestones, invite rewards, group chest + pet, 8 reward pets, Lucky Start, daily deal, starter pack popup, scheduled notifications, automatic weekend 2x luck, Lucky Start + 4 daily deal products created | (launch pending) |

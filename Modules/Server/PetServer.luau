@@ -35,13 +35,17 @@ function mPet.Equip(self, oPlayer: Player, sId: string)
 end
 
 -- Adds a pet to the player's collection and equips it (shared by cash and Robux paths).
+-- Reward pets (no price) only equip when nothing is equipped, so they never replace a better pet.
 function mPet.Grant(self, oPlayer: Player, sId: string, sSource: string): boolean
     local tPet = PetConfig.Get(sId)
     if not tPet or self:Owns(oPlayer, sId) then return false end
     local tOwned = table.clone(PlayerDataServer:Get(oPlayer, "Pets") or {})
     tOwned[sId] = true
     PlayerDataServer:Set(oPlayer, "Pets", tOwned)
-    self:Equip(oPlayer, sId)
+    local bReward = tPet.Price.Cash == nil and tPet.Price.Robux == nil
+    if not bReward or (PlayerDataServer:Get(oPlayer, "EquippedPet") or "") == "" then
+        self:Equip(oPlayer, sId)
+    end
     AnalyticsServer:Custom(oPlayer, "PetBought", 1, AnalyticsServer:Fields(sId, sSource))
     return true
 end

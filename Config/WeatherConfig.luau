@@ -13,6 +13,10 @@ return {
     Order = { "MeteorStorm", "IceAge" },
     PurchasedStormSeconds = 5 * 60,
 
+    -- Automatic weekend event: server luck x Multiplier from Saturday 00:00 to Monday 00:00 UTC
+    -- (Friday evening in the Americas). Stacks with admin / Mythic luck.
+    Weekend = { Enabled = true, Multiplier = 2 },
+
     Events = {
         MeteorStorm = {
             Name = "Meteor Storm",

@@ -27,9 +27,18 @@ return {
         CashSmall = { Id = 3734667504, Price = 29, Name = "Cash Pouch", Kind = "Cash", Minutes = 10 },
         CashMedium = { Id = 3734667512, Price = 99, Name = "Cash Crate", Kind = "Cash", Minutes = 45 },
         CashLarge = { Id = 3734667525, Price = 249, Name = "Cash Vault", Kind = "Cash", Minutes = 150 },
-        StarterPack = { Id = 3734667534, Price = 99, Name = "Starter Pack", Kind = "StarterPack", OneTime = true },
+        StarterPack = { Id = 3734667534, Price = 99, Name = "Starter Pack", Kind = "StarterPack", OneTime = true, OwnedKey = "StarterPackBought" },
         LuckPotion = { Id = 3734723453, Price = 39, Name = "Luck Potion", Kind = "Luck", Multiplier = 2, Minutes = 15 },
         SuperLuckPotion = { Id = 3734723473, Price = 99, Name = "Super Luck Potion", Kind = "Luck", Multiplier = 5, Minutes = 15 },
+        -- Cheap first purchase: one time only.
+        LuckyStart = { Id = 3738743134, Price = 25, Name = "Lucky Start", Kind = "Bundle", OneTime = true, OwnedKey = "LuckyStartBought",
+            Rewards = { { Kind = "Luck", Multiplier = 2, Minutes = 30 }, { Kind = "Reroll", Amount = 1 } } },
+
+        -- Daily deals (see DailyDeals below): discounted copies of regular products, one buy per UTC day.
+        Deal_SuperLuck = { Id = 3738743198, Price = 49, Name = "Deal: Super Luck Potion", Kind = "Luck", Multiplier = 5, Minutes = 15, Deal = true },
+        Deal_Reroll3 = { Id = 3738743209, Price = 79, Name = "Deal: Mutation Reroll x3", Kind = "Reroll", Amount = 3, Deal = true },
+        Deal_CashCrate = { Id = 3738743216, Price = 49, Name = "Deal: Cash Crate", Kind = "Cash", Minutes = 45, Deal = true },
+        Deal_MeteorStorm = { Id = 3738743225, Price = 79, Name = "Deal: Server Meteor Storm", Kind = "MeteorStorm", Deal = true },
 
         Slingshot_Bamboo = { Id = 3734667545, Price = 29, Name = "Bamboo Slingshot", Kind = "Slingshot", Item = "Bamboo" },
         Slingshot_Bone = { Id = 3734667556, Price = 49, Name = "Bone Slingshot", Kind = "Slingshot", Item = "Bone" },
@@ -58,6 +67,18 @@ return {
         Gift_VIP = { Id = 3734732025, Price = 299, Name = "Gift: VIP Enclosure", Kind = "Gift", Pass = "VIP" },
         Gift_SpeedBoots = { Id = 3735272732, Price = 99, Name = "Gift: Speed Boots", Kind = "Gift", Pass = "SpeedBoots" },
     },
+
+    -- Today's deal = DailyDeals[(UTC day % #DailyDeals) + 1]. Was = the regular price shown crossed out.
+    DailyDeals = {
+        { Key = "Deal_SuperLuck", Was = 99, Icon = "Icon_Potion", Text = "5x luck for 15 minutes." },
+        { Key = "Deal_Reroll3", Was = 129, Icon = "Icon_Potion", Text = "3 Mutation Rerolls." },
+        { Key = "Deal_CashCrate", Was = 99, Icon = "Icon_Cash", Text = "45 minutes of your income, instantly." },
+        { Key = "Deal_MeteorStorm", Was = 149, Icon = "Icon_Meteor", Text = "A 5-minute Meteor Storm for the whole server." },
+    },
+
+    -- Starter pack popup: shown once per session, at most MaxSessions sessions, once the player
+    -- has made this many launches (around their first upgrade).
+    StarterOffer = { AfterLaunches = 12, MaxSessions = 3 },
 
     --[[
         Limited exclusive dino rotation. The "ExclusiveDino" product always sells

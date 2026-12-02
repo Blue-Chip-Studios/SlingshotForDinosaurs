@@ -26,6 +26,7 @@ local RetentionConfig = require(ReplicatedStorage.Config.RetentionConfig)
 local SocialConfig = require(ReplicatedStorage.Config.SocialConfig)
 local DinoConfig = require(ReplicatedStorage.Config.DinoConfig)
 local ExclusiveRotation = require(ReplicatedStorage.Shared.ExclusiveRotation)
+local GrowthModals = require(script.Parent.Components.GrowthModals)
 
 local Children = Fusion.Children
 local V = Store.Values
@@ -138,10 +139,10 @@ return function(scope, props)
                         UI.Button(scope, { Name = "Quests", Variant = "Teal", IconKey = "Icon_Target", IconLeft = true, IconSize = 80, Text = "Quests", Size = UDim2.fromOffset(210, 54), LayoutOrder = 3,
                             Badge = scope:Computed(QuestReady), OnClick = function() Nav.Open("Quests") end }),
                         UI.Button(scope, { Name = "Index", Variant = "Blue", IconKey = "Icon_Book", IconLeft = true, IconSize = 80, Text = "Index", Size = UDim2.fromOffset(210, 54), LayoutOrder = 4,
-                            OnClick = function() Nav.Open("Index") end }),
+                            Badge = scope:Computed(GrowthModals.IndexReady), OnClick = function() Nav.Open("Index") end }),
                         UI.Button(scope, { Name = "Passes", Variant = "Gold", IconKey = "Icon_Star", IconLeft = true, IconSize = 80, Text = "Passes", Size = UDim2.fromOffset(210, 54), LayoutOrder = 5,
                             OnClick = function() Nav.Open("Passes") end }),
-                        -- Social row: Invite (full width) or Invite + Join Group side by side for non-members.
+                        -- Social row: Invite and Group both open the Friends & Group screen (invite rewards, group perks).
                         scope:New("Frame")({
                             Name = "SocialRow",
                             BackgroundTransparency = 1,
@@ -149,12 +150,13 @@ return function(scope, props)
                             Size = UDim2.fromOffset(210, 54),
                             [Children] = {
                                 UI.Button(scope, { Name = "Invite", Variant = "Pink", Text = "Invite", TextSize = 28,
-                                    Size = scope:Computed(function(use) return UDim2.fromOffset(if use(V.GroupMember) then 210 else 102, 54) end),
-                                    OnClick = function() task.spawn(SocialController.Invite, SocialController) end }),
-                                UI.Button(scope, { Name = "Group", Variant = "Purple", Text = "+10%", TextSize = 22,
+                                    Size = UDim2.fromOffset(102, 54),
+                                    OnClick = function() Nav.Open("Friends") end }),
+                                UI.Button(scope, { Name = "Group", Variant = "Purple", TextSize = 22,
+                                    Text = scope:Computed(function(use) return if use(V.GroupMember) then "Chest" else "+10%" end),
                                     AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(102, 54),
-                                    Visible = scope:Computed(function(use) return use(V.DataLoaded) and not use(V.GroupMember) end),
-                                    OnClick = function() task.spawn(SocialController.PromptGroup, SocialController) end }),
+                                    Badge = scope:Computed(GrowthModals.GroupChestReady),
+                                    OnClick = function() Nav.Open("Friends") end }),
                             },
                         }),
                     },
@@ -164,11 +166,27 @@ return function(scope, props)
                 scope:New("Frame")({
                     Name = "RightStack",
                     BackgroundTransparency = 1,
-                    AnchorPoint = Vector2.new(1, 0.5),
-                    Position = UDim2.new(1, -16, 0.45, 0),
-                    Size = UDim2.fromOffset(96, 520),
+                    -- Top-anchored like the left stack: six buttons no longer fit centred on short phones.
+                    AnchorPoint = Vector2.new(1, 0),
+                    Position = UDim2.new(1, -16, 0, 28),
+                    Size = UDim2.fromOffset(96, 624),
                     [Children] = {
                         scope:New("UIListLayout")({ Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right }),
+                        -- Playtime gifts: countdown to the next one, or CLAIM when one is ready.
+                        UI.Button(scope, { Name = "Gifts", Variant = "Gold", IconKey = "Icon_Gift", IconSize = 84, Size = UDim2.fromOffset(92, 92), LayoutOrder = 0,
+                            Badge = scope:Computed(function(use) return GrowthModals.GiftsReady(use) > 0 end),
+                            OnClick = function() Nav.Open("Gifts") end,
+                            [Children] = UI.Text(scope, {
+                                Text = scope:Computed(function(use)
+                                    if not use(V.DataLoaded) then return "" end
+                                    if GrowthModals.GiftsReady(use) > 0 then return "CLAIM!" end
+                                    local nNext = GrowthModals.NextGift(use)
+                                    if not nNext then return "DONE" end
+                                    local n = math.ceil(nNext)
+                                    return string.format("%d:%02d", n // 60, n % 60)
+                                end),
+                                TextSize = 22, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 10), Size = UDim2.fromOffset(92, 26), ZIndex = 4,
+                            }) }),
                         UI.Button(scope, { Name = "Offer", Variant = "Purple", IconKey = "Velociraptor", IconSize = 100, Size = UDim2.fromOffset(92, 92), LayoutOrder = 1,
                             Badge = scope:Computed(function(use) use(V.Now) return not (use(V.ExclusiveDinos) or {})[(ExclusiveRotation.Current()).Id] end),
                             OnClick = function() Nav.Open("Offer") end }),
@@ -255,13 +273,24 @@ return function(scope, props)
                     },
                 }),
 
-                -- Server luck banner
+                -- Server luck banner (admin / Mythic luck, times the weekend bonus)
                 UI.Chip(scope, {
-                    Text = scope:Computed(function(use) return "SERVER LUCK x" .. use(V.ServerLuck) end),
+                    Text = scope:Computed(function(use)
+                        local nNow = use(V.Now)
+                        local nAdmin = if use(V.ServerLuckEndsAt) > nNow then use(V.ServerLuck) else 1
+                        local nWeekend = if use(V.WeekendLuckEndsAt) > nNow then use(V.WeekendLuck) else 1
+                        if nWeekend > 1 and nAdmin <= 1 then
+                            return `WEEKEND LUCK x{nWeekend} · ends in {Format.Duration(use(V.WeekendLuckEndsAt) - nNow)}`
+                        end
+                        return `SERVER LUCK x{nAdmin * nWeekend}`
+                    end),
                     Color = Theme.Variants.Green[2],
                     AnchorPoint = Vector2.new(0.5, 0),
                     Position = UDim2.new(0.5, 0, 0, 150),
-                    Visible = scope:Computed(function(use) return use(V.ServerLuck) > 1 and use(V.ServerLuckEndsAt) > use(V.Now) end),
+                    Visible = scope:Computed(function(use)
+                        local nNow = use(V.Now)
+                        return (use(V.ServerLuck) > 1 and use(V.ServerLuckEndsAt) > nNow) or (use(V.WeekendLuck) > 1 and use(V.WeekendLuckEndsAt) > nNow)
+                    end),
                 }),
 
                 -- Top centre: FTUE hint + best distance

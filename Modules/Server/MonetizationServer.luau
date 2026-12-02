@@ -39,6 +39,7 @@ local NotificationServer = require(ServerStorage.ServerModules.NotificationServe
 local ProfileStore = require(ReplicatedStorage.External.ProfileStore)
 local ProfileConfig = require(ReplicatedStorage.Config.ProfileConfig)
 local ExclusiveRotation = require(ReplicatedStorage.Shared.ExclusiveRotation)
+local Rewards = require(ReplicatedStorage.Shared.Rewards)
 
 local tProductById: { [number]: string } = {}
 local tPassById: { [number]: string } = {}
@@ -153,6 +154,10 @@ local function GrantProduct(oPlayer: Player, sKey: string): boolean
         local nAmount = math.max(500, math.floor(EnclosureServer:GetIncome(oPlayer) * 60 * tProduct.Minutes))
         PlayerDataServer:AddCash(oPlayer, nAmount)
         AnalyticsServer:Economy(oPlayer, Enum.AnalyticsEconomyFlowType.Source, "Cash", nAmount, PlayerDataServer:Get(oPlayer, "Cash") or 0, Enum.AnalyticsEconomyTransactionType.IAP.Name, sKey)
+    elseif sKind == "Bundle" then
+        for _, tReward in tProduct.Rewards do
+            RetentionServer:Grant(oPlayer, tReward, sKey)
+        end
     elseif sKind == "StarterPack" then
         PlayerDataServer:Set(oPlayer, "StarterPackBought", true)
         ShopServer:GrantTier(oPlayer, "Slingshot", TierIndex(ShopConfig.Slingshots, "Bone") :: number, "StarterPack")
@@ -173,6 +178,12 @@ local function GrantProduct(oPlayer: Player, sKey: string): boolean
         end
     else
         return false
+    end
+    if tProduct.OwnedKey then
+        PlayerDataServer:Set(oPlayer, tProduct.OwnedKey, true)
+    end
+    if tProduct.Deal then
+        PlayerDataServer:Set(oPlayer, "DealDay", Rewards.Today())
     end
     return true
 end
@@ -297,7 +308,11 @@ function mMonetization.PreloadAsync(self)
                     return t
                 end)
             end
-            if tProduct.OneTime and PlayerDataServer:Get(oPlayer, "StarterPackBought") then return end
+            if tProduct.OneTime and tProduct.OwnedKey and PlayerDataServer:Get(oPlayer, tProduct.OwnedKey) then return end
+            if tProduct.Deal then
+                -- Only today's deal, once per UTC day.
+                if Rewards.TodayDeal().Key ~= sKey or PlayerDataServer:Get(oPlayer, "DealDay") == Rewards.Today() then return end
+            end
             if tProduct.Kind == "Slingshot" or tProduct.Kind == "Bait" then
                 -- Robux skips only for the next RobuxSkipAhead tiers (GDD 10).
                 local tList = if tProduct.Kind == "Slingshot" then ShopConfig.Slingshots else ShopConfig.Bait
