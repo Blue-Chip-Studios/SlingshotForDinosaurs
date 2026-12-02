@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 
 local Module = require(ReplicatedStorage.Shared.Module)
 local CanyonMath = require(ReplicatedStorage.Shared.CanyonMath)
+local DinoConfig = require(ReplicatedStorage.Config.DinoConfig)
 
 local PRESETS = {
     Clear = {
@@ -33,11 +34,97 @@ local PRESETS = {
     },
 }
 
+-- Area moods: overrides blended over the weather preset by where the camera is in the canyon, so each
+-- area has its own sky (Volcano ash-orange, Crystal Caves dusky purple, Swamp misty green...). Missing
+-- fields fall back to the weather. Clouds = { Color, Cover }.
+local MOODS: { [string]: any } = {
+    Swamp = { Atmosphere = { Color = Color3.fromHex("CFE3B4"), Decay = Color3.fromHex("7A9A5A"), Density = 0.36, Haze = 2.0 },
+        Color = { TintColor = Color3.fromHex("F2FFE6") }, Clouds = { Color3.fromHex("DCE8CF"), 0.65 } },
+    TarPits = { Atmosphere = { Color = Color3.fromHex("EAD6B6"), Decay = Color3.fromHex("A07850"), Density = 0.33, Haze = 1.8 },
+        Color = { TintColor = Color3.fromHex("FFF1DE") } },
+    Badlands = { Atmosphere = { Color = Color3.fromHex("FFE2B4"), Decay = Color3.fromHex("E09A5A"), Density = 0.3, Haze = 1.6 },
+        Color = { TintColor = Color3.fromHex("FFF0D6"), Saturation = 0.24 }, Clouds = { Color3.fromHex("FFF4E2"), 0.35 } },
+    CoralCoast = { Atmosphere = { Color = Color3.fromHex("C8F0FF"), Decay = Color3.fromHex("60C8E0"), Density = 0.26, Haze = 1.0 },
+        Color = { TintColor = Color3.fromHex("F2FFFF"), Saturation = 0.22 }, Clouds = { Color3.fromHex("FFFFFF"), 0.4 } },
+    IceAge = { Lighting = { OutdoorAmbient = Color3.fromHex("98B4D2"), Ambient = Color3.fromHex("6E82A0") },
+        Atmosphere = { Color = Color3.fromHex("E2F2FF"), Decay = Color3.fromHex("A8D8F0"), Density = 0.4, Haze = 2.2 },
+        Color = { TintColor = Color3.fromHex("E8F4FF"), Saturation = 0.05 } },
+    Redwood = { Lighting = { Brightness = 2.3 }, Atmosphere = { Color = Color3.fromHex("BCD9AA"), Decay = Color3.fromHex("4A7A4A"), Density = 0.38, Haze = 2.0 },
+        Color = { TintColor = Color3.fromHex("F0FFEE") } },
+    CrystalCaves = { Lighting = { Brightness = 1.7, OutdoorAmbient = Color3.fromHex("8A6AC8"), Ambient = Color3.fromHex("6A50A0") },
+        Atmosphere = { Color = Color3.fromHex("C9AAFF"), Decay = Color3.fromHex("6A3AB8"), Density = 0.42, Haze = 2.4, Glare = 0.3 },
+        Color = { TintColor = Color3.fromHex("ECDDFF"), Saturation = 0.24 }, Clouds = { Color3.fromHex("B89AF0"), 0.7 } },
+    Volcano = { Lighting = { Brightness = 1.9, OutdoorAmbient = Color3.fromHex("B07050"), Ambient = Color3.fromHex("70402E") },
+        Atmosphere = { Color = Color3.fromHex("FFB585"), Decay = Color3.fromHex("8A2A10"), Density = 0.45, Haze = 2.6, Glare = 0.4 },
+        Color = { TintColor = Color3.fromHex("FFE2CC") }, Clouds = { Color3.fromHex("7A6A68"), 0.75 } },
+    SkyIslands = { Atmosphere = { Color = Color3.fromHex("EAF6FF"), Decay = Color3.fromHex("B0D8FF"), Density = 0.22, Haze = 0.8 },
+        Color = { TintColor = Color3.fromHex("FFFFFF"), Brightness = 0.04 }, Clouds = { Color3.fromHex("FFFFFF"), 0.45 } },
+}
+local CLEAR_CLOUDS = { Color3.fromRGB(255, 255, 255), 0.55 }
+
 local oAtmosphere: Atmosphere
 local oColor: ColorCorrectionEffect
+local oClouds: Clouds?
 local oSnow: ParticleEmitter
 local sCurrent = ""
 local bMeteors = false
+
+-- Blends the weather preset with the camera's area mood (eased across the area borders) and moves the
+-- live lighting toward it. Weather events keep most of their look: an area only adds 30% on top.
+local function Lerp(a: any, b: any, t: number): any
+    if typeof(a) == "Color3" then return a:Lerp(b, t) end
+    return a + (b - a) * t
+end
+
+local function AreaWeights(nZ: number): (string?, string?, number)
+    local nStuds = CanyonMath.CanyonStartZ - nZ
+    if nStuds < -40 then return nil, nil, 0 end -- on the rim: plain weather
+    local nLen = CanyonMath.BiomeLength
+    local tBiomes = DinoConfig.Biomes
+    local i = math.clamp(math.floor(nStuds / nLen) + 1, 1, #tBiomes)
+    local nFrac = math.clamp((nStuds - (i - 1) * nLen) / nLen, 0, 1)
+    local sA = tBiomes[i].Id
+    local sB = if i < #tBiomes then tBiomes[i + 1].Id else sA
+    -- ease into the next area over the last 25% of this one
+    local t = math.clamp((nFrac - 0.75) / 0.25, 0, 1)
+    return sA, sB, t * t * (3 - 2 * t)
+end
+
+local function MoodValue(sArea: string?, sGroup: string, sKey: string, vBase: any): any
+    local tMood = sArea and MOODS[sArea]
+    local tGroup = tMood and tMood[sGroup]
+    local v = tGroup and tGroup[sKey]
+    if v == nil then return vBase end
+    return v
+end
+
+local function Blend(nDt: number)
+    local oCamera = Workspace.CurrentCamera
+    if not oCamera or not oAtmosphere then return end
+    local tWeather = PRESETS[sCurrent] or PRESETS.Clear
+    local sA, sB, t = AreaWeights(oCamera.CFrame.Position.Z)
+    local nMoodWeight = if sCurrent == "Clear" or sCurrent == "" then 1 else 0.3
+    local k = 1 - math.exp(-nDt * 1.6) -- ~1.5 s to settle
+    local tTargets = { { Lighting, "Lighting" }, { oAtmosphere, "Atmosphere" }, { oColor, "Color" } }
+    for _, p in tTargets do
+        local oInst, sGroup = p[1], p[2]
+        for sKey, vBase in tWeather[sGroup] do
+            if sKey ~= "ClockTime" then
+                local vArea = Lerp(MoodValue(sA, sGroup, sKey, vBase), MoodValue(sB, sGroup, sKey, vBase), t)
+                local vTarget = Lerp(vBase, vArea, nMoodWeight)
+                oInst[sKey] = Lerp(oInst[sKey], vTarget, k)
+            end
+        end
+    end
+    if oClouds then
+        local tA = (sA and MOODS[sA] and MOODS[sA].Clouds) or CLEAR_CLOUDS
+        local tB = (sB and MOODS[sB] and MOODS[sB].Clouds) or CLEAR_CLOUDS
+        local cTarget = CLEAR_CLOUDS[1]:Lerp(tA[1]:Lerp(tB[1], t), nMoodWeight)
+        local nCover = CLEAR_CLOUDS[2] + ((tA[2] + (tB[2] - tA[2]) * t) - CLEAR_CLOUDS[2]) * nMoodWeight
+        oClouds.Color = oClouds.Color:Lerp(cTarget, k)
+        oClouds.Cover = oClouds.Cover + (nCover - oClouds.Cover) * k
+    end
+end
 
 local function Ensure(sClass: string, sName: string): Instance
     local o = Lighting:FindFirstChild(sName)
@@ -53,10 +140,8 @@ local function Apply(sWeather: string)
     if sWeather == sCurrent then return end
     sCurrent = sWeather
     local t = PRESETS[sWeather] or PRESETS.Clear
-    local tInfo = TweenInfo.new(3, Enum.EasingStyle.Sine)
-    TweenService:Create(Lighting, tInfo, t.Lighting):Play()
-    TweenService:Create(oAtmosphere, tInfo, t.Atmosphere):Play()
-    TweenService:Create(oColor, tInfo, t.Color):Play()
+    -- ClockTime tweens here; everything else is blended every frame with the area mood (Blend).
+    TweenService:Create(Lighting, TweenInfo.new(3, Enum.EasingStyle.Sine), { ClockTime = t.Lighting.ClockTime }):Play()
     oSnow.Enabled = sWeather == "IceAge"
     bMeteors = sWeather == "MeteorStorm"
 end
@@ -116,12 +201,16 @@ function mWeather.PreloadAsync(self)
     Lighting.GlobalShadows = true
     -- Dynamic clouds for a fuller stylised sky.
     local oTerrain = Workspace:FindFirstChildOfClass("Terrain")
-    if oTerrain and not oTerrain:FindFirstChildOfClass("Clouds") then
-        local oClouds = Instance.new("Clouds")
-        oClouds.Cover = 0.55
-        oClouds.Density = 0.6
-        oClouds.Color = Color3.fromRGB(255, 255, 255)
-        oClouds.Parent = oTerrain
+    if oTerrain then
+        oClouds = oTerrain:FindFirstChildOfClass("Clouds")
+        if not oClouds then
+            local o = Instance.new("Clouds")
+            o.Cover = 0.55
+            o.Density = 0.6
+            o.Color = Color3.fromRGB(255, 255, 255)
+            o.Parent = oTerrain
+            oClouds = o
+        end
     end
 
     -- Snow follows the camera.
@@ -143,11 +232,12 @@ function mWeather.PreloadAsync(self)
     oSnow.EmissionDirection = Enum.NormalId.Bottom
     oSnow.Enabled = false
     oSnow.Parent = oSnowAnchor
-    RunService.RenderStepped:Connect(function()
+    RunService.RenderStepped:Connect(function(nDt)
         local oCamera = Workspace.CurrentCamera
         if oCamera then
             oSnowAnchor.Position = oCamera.CFrame.Position + Vector3.new(0, 50, -30)
         end
+        Blend(nDt)
     end)
 end
 

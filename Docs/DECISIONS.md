@@ -334,3 +334,9 @@ The thrown food, giant slingshot, shop stands and training pads were still the s
 - Volcano: the giant volcano props' lava streams are flat orange instead of neon (at that size neon bloomed into a solid wall of yellow/red glare); the crater lights, embers and lava pools carry the heat.
 - Pools, geysers and scattered props check a per-floor footprint list so nothing overlaps.
 - Budget: rims/mounds textured only on faces seen from the rim. Workspace ~10.7k instances, ~3.7k textures, ~4.4k parts (from ~3.6k parts / 2.7k textures after the phone trim; the new plinths, pads and pools account for it).
+
+## 110. Wall details and per-area sky (2026-12-02)
+- Each area's terraces get one signature detail (`WALL_DETAILS` in WorldBuilder, chosen by `WallDetail` in tBiomeLook): Jungle / Coral Coast two-step waterfall cascades with foam, Swamp / Redwood leafy vines, Tar Pits glossy tar ooze, Ice Age icicles, Crystal Caves glowing crystal clusters, Volcano two-step lava falls. Details hang outside the grass lip (inside it they read as slots in the wall). Plain colour, no stud textures, no collision or shadows.
+- Area moods (`MOODS` in WeatherController): the camera's area blends its own lighting, atmosphere, colour grade and cloud colour/cover over the weather preset, easing across the last 25% of each area. Volcano ash-orange haze and grey smoke clouds, Crystal Caves dusky purple, Swamp misty green, Badlands warm, Coral Coast clear blue, Ice Age cold, Redwood forest-green haze. During weather events the area adds 30% on top, so Meteor Storm / Ice Age still read. ClockTime stays weather-driven.
+- Crystal prop glow tints darkened (they bloomed to white in the dimmer purple light).
+- Budget: ~5.1k parts, 3.8k textures, 11.4k instances; 60 fps in Studio. Vines / icicles thinned after a first pass hit 6k parts.

@@ -194,7 +194,8 @@ end
 
 -- A studded block wall: stepped dirt terraces with grass ledges (the category cliff look).
 -- nSide: -1 left wall (faces +X) / 1 right wall (faces -X). Segments vary in height so it never tiles.
-local function TerraceWall(oParent: Instance, nSide: number, nX0: number, nZ0: number, nLen: number, nTop: number, cDirt: Color3, cLedge: Color3)
+local function TerraceWall(oParent: Instance, nSide: number, nX0: number, nZ0: number, nLen: number, nTop: number, cDirt: Color3, cLedge: Color3,
+    fnDetail: ((nFaceX: number, nTopY: number, nZ: number, iTier: number, nSeg: number) -> ())?)
     local eFace = if nSide > 0 then Enum.NormalId.Left else Enum.NormalId.Right
     local nSeg = 50
     local tTiers = { { 0, 16, 0.22 }, { 14, 18, 0.45 }, { 30, 22, 0.72 }, { 50, 40, 1.0 } } -- offset, width, height share
@@ -215,9 +216,143 @@ local function TerraceWall(oParent: Instance, nSide: number, nX0: number, nZ0: n
                 local oDrip = Part({ Name = "Drip", Size = Vector3.new(1.5, nDrip, 5), Position = Vector3.new(nX - nSide * (t[2] / 2 + 0.75), nH - nDrip / 2, nZ + oRandom:NextNumber(-20, 20)), Parent = oParent })
                 Studs(oDrip, { eFace }, cLedge, false)
             end
+            if fnDetail then
+                fnDetail(nSide * (nX0 + t[1]), nH, nZ, k, nSeg)
+            end
         end
     end
 end
+
+-- ===== Wall details: one signature touch per area on the terrace faces =====
+-- Small hanging pieces are plain colour (no stud texture): they're thin and only seen at a distance,
+-- so studs would cost a texture each for no visible gain.
+local function Block(oParent: Instance, sName: string, vSize: Vector3, vPos: Vector3, cColor: Color3, eMat: Enum.Material?, nTransp: number?): Part
+    return Part({ Name = sName, Size = vSize, Position = vPos, Color = cColor, Material = eMat or Enum.Material.SmoothPlastic,
+        Transparency = nTransp or 0, CanCollide = false, CastShadow = false, Parent = oParent })
+end
+
+local WALL_DETAILS: { [string]: (oParent: Instance, nSide: number) -> ((number, number, number, number, number) -> ()) } = {
+    -- A two-step cascade: down the second terrace onto the first ledge, across it, then down the front
+    -- terrace into a foam pool. (A single fall off a back terrace hid behind the front ones.)
+    Waterfall = function(oParent, nSide)
+        local tFall: { number }? = nil
+        local function Sheet(nX: number, nY0: number, nY1: number, nZc: number)
+            local nH = nY1 - nY0
+            if nH < 1 then return end
+            local oFall = Block(oParent, "Waterfall", Vector3.new(2.2, nH, 10), Vector3.new(nX, nY0 + nH / 2, nZc), Color3.fromHex("4FC8F0"), Enum.Material.Glass, 0.15)
+            Studs(oFall, { if nSide > 0 then Enum.NormalId.Left else Enum.NormalId.Right }, Color3.fromHex("4FC8F0"), false)
+            oFall.Material = Enum.Material.Glass
+            for _, nOff in { -2.6, 1.8 } do -- white streaks down the fall
+                Block(oParent, "Streak", Vector3.new(0.4, nH * 0.8, 1), Vector3.new(nX - nSide * 1.2, nY0 + nH * 0.5, nZc + nOff), Color3.fromHex("E8FAFF"))
+            end
+        end
+        return function(nFaceX, nTopY, nZ, iTier, nSeg)
+            if iTier == 1 then
+                tFall = nil
+                if oRandom:NextNumber() > 0.3 then return end
+                local nZc = nZ + oRandom:NextNumber(-nSeg * 0.25, nSeg * 0.25)
+                local nX = nFaceX - nSide * 1.2
+                Sheet(nX, 0, nTopY + 2.5, nZc)
+                local oFoam = Block(oParent, "Foam", Vector3.new(12, 1.4, 16), Vector3.new(nX - nSide * 6, 0.7, nZc), Color3.fromHex("F2FCFF"))
+                Studs(oFoam, { Enum.NormalId.Top }, Color3.fromHex("F2FCFF"), false)
+                tFall = { nFaceX, nTopY, nZc }
+            elseif iTier == 2 and tFall then
+                local nX1, nTop1, nZc = tFall[1], tFall[2], tFall[3]
+                local nRun = math.abs(nFaceX - nX1)
+                local oRiver = Block(oParent, "Stream", Vector3.new(nRun, 0.6, 10), Vector3.new((nFaceX + nX1) / 2, nTop1 + 2.8, nZc), Color3.fromHex("4FC8F0"), Enum.Material.Glass, 0.1)
+                Studs(oRiver, { Enum.NormalId.Top }, Color3.fromHex("4FC8F0"), false)
+                oRiver.Material = Enum.Material.Glass
+                Sheet(nFaceX - nSide * 1.2, nTop1 + 2.5, nTopY + 2.5, nZc)
+                tFall = nil
+            end
+        end
+    end,
+    -- Vines hanging over the first two ledges (Swamp, Redwood).
+    Vines = function(oParent, nSide)
+        return function(nFaceX, nTopY, nZ, iTier, nSeg)
+            if iTier > 2 or oRandom:NextNumber() > 0.55 then return end
+            for _ = 1, oRandom:NextInteger(2, 3) do
+                local nLenV = oRandom:NextInteger(3, 7) * 2.5
+                local vTop = Vector3.new(nFaceX - nSide * 2.3, nTopY + 1.5, nZ + oRandom:NextNumber(-nSeg * 0.45, nSeg * 0.45))
+                Block(oParent, "Vine", Vector3.new(1.4, nLenV, 1.6), vTop - Vector3.new(0, nLenV / 2, 0), Color3.fromHex("2E8A2A"))
+                local bLeft = true
+                for y = 3.75, nLenV - 1, 7.5 do -- leaves alternating along the vine
+                    Block(oParent, "Leaf", Vector3.new(1.6, 1.6, 2.2), vTop - Vector3.new(0, y, if bLeft then 1.3 else -1.3), Color3.fromHex("5FCB3A"))
+                    bLeft = not bLeft
+                end
+                Block(oParent, "Leaf", Vector3.new(2, 2, 2.6), vTop - Vector3.new(0, nLenV, 0), Color3.fromHex("5FCB3A"))
+            end
+        end
+    end,
+    -- Glossy tar oozing over the ledges.
+    TarDrips = function(oParent, nSide)
+        return function(nFaceX, nTopY, nZ, iTier, nSeg)
+            if iTier > 2 or oRandom:NextNumber() > 0.5 then return end
+            for _ = 1, oRandom:NextInteger(1, 3) do
+                local nLenV = oRandom:NextInteger(2, 5) * 2.5
+                -- hangs just outside the grass lip (1.5 out), so it reads as ooze, not a slot in the wall
+                local vTop = Vector3.new(nFaceX - nSide * 2.4, nTopY + 2.5, nZ + oRandom:NextNumber(-nSeg * 0.45, nSeg * 0.45))
+                Block(oParent, "Tar", Vector3.new(1.8, nLenV, 3), vTop - Vector3.new(0, nLenV / 2, 0), Color3.fromHex("2A2026"))
+                Block(oParent, "TarShine", Vector3.new(0.3, nLenV * 0.7, 0.6), vTop - Vector3.new(nSide * 0.8, nLenV * 0.4, 0.7), Color3.fromHex("6A5A70"))
+                Block(oParent, "TarBlob", Vector3.new(2.4, 2, 3.6), vTop - Vector3.new(0, nLenV, 0), Color3.fromHex("2A2026"))
+                Block(oParent, "TarCap", Vector3.new(3.4, 1, 4), vTop + Vector3.new(nSide * 0.5, 0.4, 0), Color3.fromHex("2A2026"))
+            end
+        end
+    end,
+    -- Icicles: stepped blue-white spikes under the ledges.
+    Icicles = function(oParent, nSide)
+        return function(nFaceX, nTopY, nZ, iTier, nSeg)
+            if oRandom:NextNumber() > 0.45 then return end
+            for _ = 1, oRandom:NextInteger(2, 3) do
+                local nL = oRandom:NextInteger(2, 4) * 1.5
+                local vTop = Vector3.new(nFaceX - nSide * 2.3, nTopY + 1.5, nZ + oRandom:NextNumber(-nSeg * 0.45, nSeg * 0.45))
+                Block(oParent, "Icicle", Vector3.new(1.6, nL, 2.2), vTop - Vector3.new(0, nL / 2, 0), Color3.fromHex("CDEFFF"), Enum.Material.Glass, 0.1)
+                Block(oParent, "IcicleTip", Vector3.new(0.9, nL * 0.6, 1.1), vTop - Vector3.new(0, nL + nL * 0.3, 0), Color3.fromHex("E8F8FF"), Enum.Material.Glass, 0.1)
+            end
+        end
+    end,
+    -- Glowing crystals growing out of the terrace faces.
+    Crystals = function(oParent, nSide)
+        return function(nFaceX, nTopY, nZ, iTier, nSeg)
+            if iTier > 2 or oRandom:NextNumber() > 0.45 then return end
+            local vBase = Vector3.new(nFaceX - nSide * 1, oRandom:NextNumber(3, math.max(4, nTopY - 4)), nZ + oRandom:NextNumber(-nSeg * 0.4, nSeg * 0.4))
+            local cGlow = if oRandom:NextNumber() < 0.5 then Color3.fromHex("C27BFF") else Color3.fromHex("FF8BEA")
+            for j = 0, 2 do
+                local nH = 6 - j * 1.6
+                local o = Block(oParent, "Crystal", Vector3.new(1.6, nH, 1.6), vBase + Vector3.new(-nSide * (1.2 + j * 0.6), j * 1.2, (j - 1) * 1.8), cGlow, Enum.Material.Neon)
+                o.CFrame = o.CFrame * CFrame.Angles(0, 0, math.rad(-nSide * (30 + j * 12)))
+            end
+        end
+    end,
+    -- Lava falls: an orange stream with a thin glowing core, pooling at the foot.
+    LavaFalls = function(oParent, nSide)
+        local tFall: { number }? = nil
+        local function Sheet(nX: number, nY0: number, nY1: number, nZc: number)
+            local nH = nY1 - nY0
+            if nH < 1 then return end
+            local oFall = Block(oParent, "LavaFall", Vector3.new(2.2, nH, 8), Vector3.new(nX, nY0 + nH / 2, nZc), Color3.fromHex("FF7A1A"))
+            Studs(oFall, { if nSide > 0 then Enum.NormalId.Left else Enum.NormalId.Right }, Color3.fromHex("FF7A1A"), false)
+            Block(oParent, "LavaCore", Vector3.new(0.5, nH, 2), Vector3.new(nX - nSide * 1.2, nY0 + nH / 2, nZc), Color3.fromHex("FFB13B"), Enum.Material.Neon)
+        end
+        return function(nFaceX, nTopY, nZ, iTier, nSeg)
+            if iTier == 1 then
+                tFall = nil
+                if oRandom:NextNumber() > 0.25 then return end
+                local nZc = nZ + oRandom:NextNumber(-nSeg * 0.25, nSeg * 0.25)
+                local nX = nFaceX - nSide * 1.2
+                Sheet(nX, 0, nTopY + 2.5, nZc)
+                Block(oParent, "LavaFoot", Vector3.new(10, 1, 14), Vector3.new(nX - nSide * 5, 0.5, nZc), Color3.fromHex("E8500F"), Enum.Material.Neon)
+                tFall = { nFaceX, nTopY, nZc }
+            elseif iTier == 2 and tFall then
+                local nX1, nTop1, nZc = tFall[1], tFall[2], tFall[3]
+                local nRun = math.abs(nFaceX - nX1)
+                Block(oParent, "LavaStream", Vector3.new(nRun, 0.6, 8), Vector3.new((nFaceX + nX1) / 2, nTop1 + 2.8, nZc), Color3.fromHex("FF7A1A"))
+                Sheet(nFaceX - nSide * 1.2, nTop1 + 2.5, nTopY + 2.5, nZc)
+                tFall = nil
+            end
+        end
+    end,
+}
 
 local function BuildRim()
     local oRim = Folder("Rim", oWorld)
@@ -257,23 +392,23 @@ end
 -- or an explicit Tint table). Decor: small ground clutter { asset, scale, tint? }. Feature: a second
 -- terrain material splashed over the floor. Hero: a few big landmark props along the walls.
 local tBiomeLook = {
-    Jungle = { Floor = "5ED43C", CliffTop = "5ED43C", Wall = "A8713F", Prop = "JungleTree", Tree = true, Trunk = "8B5A2B", Leaves = "1FA82F",
+    Jungle = { Floor = "5ED43C", WallDetail = "Waterfall", CliffTop = "5ED43C", Wall = "A8713F", Prop = "JungleTree", Tree = true, Trunk = "8B5A2B", Leaves = "1FA82F",
         Terrain = Enum.Material.Grass, Decor = { "GrassClump", 2.2 } },
-    Swamp = { Floor = "7FA83A", CliffTop = "8FBF3A", Wall = "6B5A34", Prop = "SwampTree", Tree = true, Trunk = "4E3B24", Leaves = "6B8E23",
+    Swamp = { Floor = "7FA83A", WallDetail = "Vines", CliffTop = "8FBF3A", Wall = "6B5A34", Prop = "SwampTree", Tree = true, Trunk = "4E3B24", Leaves = "6B8E23",
         Terrain = Enum.Material.Mud, Feature = Enum.Material.Water, FeatureCount = 7, Decor = { "GrassClump", 2.6, { Leaves = "6B8E23" } } },
-    TarPits = { Floor = "8A6A4E", CliffTop = "7E9A3E", Wall = "5A4436", Prop = "TarRock", Leaves = "5A4A40",
+    TarPits = { Floor = "8A6A4E", WallDetail = "TarDrips", CliffTop = "7E9A3E", Wall = "5A4436", Prop = "TarRock", Leaves = "5A4A40",
         Terrain = Enum.Material.Ground, Feature = Enum.Material.Asphalt, FeatureCount = 9, Decor = { "Bones", 2 } },
     Badlands = { Floor = "F0C070", Wall = "D9773E", Prop = "Cactus", Tree = true, PropScale = { 3, 4.6 }, Count = 20, Trunk = "3E8E3A", Leaves = "4FA83F", CliffTop = "F0C070",
         Terrain = Enum.Material.Sandstone, Feature = Enum.Material.Sand, FeatureCount = 8, Decor = { "Bones", 2.2 } },
-    CoralCoast = { Floor = "F7DE96", CliffTop = "6FD65A", Wall = "D9A866", Prop = "PalmTree", Tree = true, PropScale = { 3.2, 4.6 }, Count = 20, Trunk = "B07A45", Leaves = "2FBF5A",
+    CoralCoast = { Floor = "F7DE96", WallDetail = "Waterfall", CliffTop = "6FD65A", Wall = "D9A866", Prop = "PalmTree", Tree = true, PropScale = { 3.2, 4.6 }, Count = 20, Trunk = "B07A45", Leaves = "2FBF5A",
         Terrain = Enum.Material.Sand, Lagoon = true, Decor = { "Coral", 3, { Glow = "FF7BA8", Band = "FF5A5A", Gold = "FFB13B" } } },
-    IceAge = { Floor = "EEF7FF", CliffTop = "FFFFFF", Wall = "8FCDEB", Prop = "IceBlock", Leaves = "FFFFFF",
+    IceAge = { Floor = "EEF7FF", WallDetail = "Icicles", CliffTop = "FFFFFF", Wall = "8FCDEB", Prop = "IceBlock", Leaves = "FFFFFF",
         Terrain = Enum.Material.Snow, Feature = Enum.Material.Glacier, FeatureCount = 6, Decor = { "Crystal", 2.5 } },
-    Redwood = { Floor = "48B04A", CliffTop = "3E9A3A", Wall = "8A5A3A", Prop = "Redwood", Tree = true, PropScale = { 3.6, 5.6 }, Count = 24, Trunk = "8E3B22", Leaves = "1E7A3A",
+    Redwood = { Floor = "48B04A", WallDetail = "Vines", CliffTop = "3E9A3A", Wall = "8A5A3A", Prop = "Redwood", Tree = true, PropScale = { 3.6, 5.6 }, Count = 24, Trunk = "8E3B22", Leaves = "1E7A3A",
         Terrain = Enum.Material.LeafyGrass, Decor = { "GrassClump", 3, { Leaves = "2E8B3E" } } },
-    CrystalCaves = { Floor = "6A55B8", Wall = "4A3A7A", Prop = "CrystalCluster", PropScale = { 2.6, 4.8 }, Count = 20, Tint = { Glow = "C27BFF", RockDark = "2A2240" }, CliffTop = "A97CFF",
-        Terrain = Enum.Material.Rock, Decor = { "Crystal", 2.6, { Ice = "FF9BF0" } }, Lights = "C27BFF" },
-    Volcano = { Floor = "4A3434", Wall = "3B2420", Prop = "LavaRock", Leaves = "FF6A1A", CliffTop = "6A3A2A",
+    CrystalCaves = { Floor = "6A55B8", WallDetail = "Crystals", Wall = "4A3A7A", Prop = "CrystalCluster", PropScale = { 2.6, 4.8 }, Count = 20, Tint = { Glow = "8E4AD8", RockDark = "2A2240" }, CliffTop = "A97CFF",
+        Terrain = Enum.Material.Rock, Decor = { "Crystal", 2.6, { Ice = "D46BC4" } }, Lights = "C27BFF" },
+    Volcano = { Floor = "4A3434", WallDetail = "LavaFalls", Wall = "3B2420", Prop = "LavaRock", Leaves = "FF6A1A", CliffTop = "6A3A2A",
         Terrain = Enum.Material.Asphalt, Feature = Enum.Material.CrackedLava, FeatureCount = 12, Lights = "FF6A1A" },
     SkyIslands = { Floor = "F2F7FF", Wall = "BFD8FF", Prop = "Cloud", PropScale = { 2.5, 4.5 }, Tint = { Snow = "FFFFFF" },
         Terrain = Enum.Material.Salt, Decor = { "Cloud", 1.2 }, NoWalls = true, NoMounds = true },
@@ -448,7 +583,8 @@ local function BuildCanyon()
         -- Walls: stepped studded terraces with grass ledges, climbing toward the far areas.
         local nWallHeight = 70 + i * 8
         for _, nSide in (if tLook.NoWalls then {} else { -1, 1 }) do
-            TerraceWall(oBiome, nSide, nHalf, nZ0, nLen, nWallHeight, Color3.fromHex(tLook.Wall), Color3.fromHex(tLook.CliffTop or tLook.Floor))
+            local fnMake = tLook.WallDetail and WALL_DETAILS[tLook.WallDetail]
+            TerraceWall(oBiome, nSide, nHalf, nZ0, nLen, nWallHeight, Color3.fromHex(tLook.Wall), Color3.fromHex(tLook.CliffTop or tLook.Floor), fnMake and fnMake(oBiome, nSide))
         end
         -- Biome decoration from the Blender kit (cheap, small props).
         local tDecor = tLook.Decor
