@@ -74,7 +74,7 @@ end
 
 local function IsRare(tDino): boolean
     local tSpecies = DinoConfig.Species[tDino.Species]
-    return tSpecies.Rarity == "Legendary" or tDino.Size == "Huge" or tDino.Size == "Colossal"
+    return tSpecies.Rarity == "Legendary" or tSpecies.Rarity == "Mythic" or tDino.Size == "Huge" or tDino.Size == "Colossal"
         or (tDino.Mutation ~= "Normal" and tDino.Mutation ~= "Golden")
 end
 
@@ -84,7 +84,8 @@ local MYTHIC_LUCK, MYTHIC_SECONDS = 2, 120
 local function CatchTier(tDino): string?
     local bLegendary = DinoConfig.Species[tDino.Species].Rarity == "Legendary"
     local bTopMutation = tDino.Mutation == "Cosmic" or tDino.Mutation == "Toxic" or tDino.Mutation == "Magma"
-    if tDino.Mutation == "Cosmic" or (tDino.Size == "Colossal" and (bLegendary or bTopMutation)) then
+    -- a secret Mythic species is always the full show
+    if DinoConfig.Species[tDino.Species].Rarity == "Mythic" or tDino.Mutation == "Cosmic" or (tDino.Size == "Colossal" and (bLegendary or bTopMutation)) then
         return "Mythic"
     end
     return if IsRare(tDino) then "Epic" else nil
@@ -156,7 +157,7 @@ local function Finalise(oPlayer: Player, tFlight: Flight)
     if sMutation ~= "Normal" then BadgeServer:Award(oPlayer, "FirstMutation") end
     if sMutation == "Cosmic" then BadgeServer:Award(oPlayer, "Cosmic") end
     if sSize == "Colossal" then BadgeServer:Award(oPlayer, "Colossal") end
-    if DinoConfig.Species[sSpecies].Rarity == "Legendary" then BadgeServer:Award(oPlayer, "Legendary") end
+    if DinoConfig.Species[sSpecies].Rarity == "Legendary" or DinoConfig.Species[sSpecies].Rarity == "Mythic" then BadgeServer:Award(oPlayer, "Legendary") end
     for _, t in DinoConfig.Biomes do
         if t.MinMeters > 0 and nMeters >= t.MinMeters then BadgeServer:Award(oPlayer, "Biome_" .. t.Id) end
     end

@@ -13,7 +13,7 @@ VX_COLOURS = {"Shine": "FFFFFF", "EyeWhite": "FFFFFF", "Pupil": "141018", "Blush
 
 def place_voxel(sc, name, loc, rot_z=0.0, scale=1.0, colours=None, emit=0.0, metal=0.0):
     src = bpy.data.collections["VX_" + name]
-    tc = colours or THUMB_COLOURS.get(name) or (SPECIES.get(name) or CRITTERS.get(name))
+    tc = colours or THUMB_COLOURS.get(name) or (SPECIES.get(name) or CRITTERS.get(name)) or globals().get("PAL", {}).get(name)
     if isinstance(tc, dict):
         tc = (tc["body"], tc["belly"], tc["accent"])
     cols = dict(VX_COLOURS, Body=tc[0], Belly=tc[1], Accent=tc[2], Mouth="7A1C30")
@@ -181,7 +181,7 @@ def voxel_portrait(name, path, size=512):
     floor.is_shadow_catcher = True
     # Three-quarter front view: the face, eyes and horns all read on the card (side-on hid the
     # Triceratops face behind its frill). Fitted to the real model.
-    d = Vector((-0.55, -0.85, 0.75) if name in ("Pteranodon", "Quetzalcoatlus") else (-0.85, -0.8, 0.36)).normalized()   # flyers from the front, above: shows the wingspan
+    d = Vector((-0.55, -0.85, 0.75) if name in ("Pteranodon", "Quetzalcoatlus", "Hatzegopteryx") else (-0.85, -0.8, 0.36)).normalized()   # flyers from the front, above: shows the wingspan
     cam = camera(sc, c + d * span * 0.4, c, lens=50)
     from bpy_extras.object_utils import world_to_camera_view
     for _ in range(80):

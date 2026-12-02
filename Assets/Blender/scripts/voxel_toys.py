@@ -77,13 +77,51 @@ def marks(sh, kind, body_c, body_h, group=""):
 
 # ============================================================================ two-legged plan
 
+def _restance(sh, joints, hip):
+    """Raise or lower everything above the legs by whole blocks and stretch the legs to match, so a
+    species can stand tall (raptors, Carnotaurus) or low (Spinosaurus) without re-placing every part.
+    Shifts are whole blocks so the grid-snapped eyes and teeth stay on the grid."""
+    if abs(hip - 1.0) < 1e-3:
+        return sh, joints
+    dz = round((hip - 1.0) * 2.9 / TOY_CELL) * TOY_CELL
+    k = (2.9 + dz) / 2.9
+
+    def zc(s):
+        a = s.args
+        return (a[0][2] + a[1][2]) / 2 if s.kind == "cap" else a[0][2]
+
+    out = []
+    for s in sh:
+        a = list(s.args)
+        leg = s.region.startswith("Leg") or zc(s) < 1.0
+        if s.kind == "cap":
+            a[0] = (a[0][0], a[0][1], a[0][2] * k if leg else a[0][2] + dz)
+            a[1] = (a[1][0], a[1][1], a[1][2] * k if leg else a[1][2] + dz)
+        else:
+            c = a[0]
+            a[0] = (c[0], c[1], c[2] * k if leg else c[2] + dz)
+            if leg:
+                h = a[1]
+                a[1] = (h[0], h[1], h[2] * k)
+        n = S(s.kind, s.region, *a, group=s.group, mirror=s.mirror, paint=s.paint)
+        out.append(n)
+    joints = {kk: (v[0], v[1], v[2] + dz) for kk, v in joints.items()}
+    return out, joints
+
+
 def toy_biped(head=1.0, snout=1.0, hunter=True, mouth="teeth", body=1.0, w=1.0, neck=0.0, tail=1.0,
-              arms="tiny", legs=1.0, feats=(), mk="stripes", tail_up=0.0):
+              arms="tiny", legs=1.0, feats=(), mk="stripes", tail_up=0.0, hip=1.0, chest=1.0):
+    """hip: leg length (1 = default stance; raptors ~1.3, Spinosaurus ~0.8). chest: body depth."""
+    sh, joints = _toy_biped(head, snout, hunter, mouth, body, w, neck, tail, arms, legs, feats, mk, tail_up, chest)
+    return _restance(sh, joints, hip)
+
+
+def _toy_biped(head, snout, hunter, mouth, body, w, neck, tail, arms, legs, feats, mk, tail_up, chest):
     """mouth: teeth | bill | beak | smile. neck: extra neck height (long-necked herbivores)."""
     sh = []
     feats = set(feats)
     H = head
-    bh = (1.5 * w, 1.9 * body, 1.4)
+    bh = (1.5 * w, 1.9 * body, 1.4 * chest)
     bc = (0, 0.4, 3.2)
     sh += [bx(B, bc, bh, 0.35)]
     # neck (rises for the long-necked species)
@@ -168,6 +206,12 @@ def toy_biped(head=1.0, snout=1.0, hunter=True, mouth="teeth", body=1.0, w=1.0, 
             sh.append(bx("Accent", (x, A[1] + 0.6 + i * 0.1, top + h * 0.6), (0.2, 0.35, h * 0.6), group=G))
     if "snout_ridge" in feats:
         sh.append(bx("Accent", (0, sy + 0.2, snz + 0.95 * H + 0.15), (0.3, 0.85 * snout * H, 0.2), group=G))
+    if "nose_horn" in feats:       # Ceratosaurus: a tall blade horn on the snout
+        sh.append(S("cap", "EyeWhite", (0, sy + 0.1, snz + 0.9 * H), (0, sy - 0.25, snz + 2.2 * H), 0.38 * H, 0.1 * H, group=G))
+    if "unicorn" in feats:         # Tsintaosaurus: one long crest pointing up and forward from the brow
+        for i in range(5):
+            sh.append(bx("Accent", (0, A[1] - 0.3 - i * 0.32, top + 0.35 + i * 0.6), (0.3, 0.32, 0.38), 0.08, group=G))
+        sh.append(bx("Belly", (0, A[1] - 1.9, top + 3.3), (0.42, 0.42, 0.42), 0.1, group=G))   # bulb at the tip
     # ---- arms
     ax, ay, az = 1.45 * w, -1.3 * body, 3.0
     if arms == "tiny":
@@ -222,6 +266,9 @@ def toy_biped(head=1.0, snout=1.0, hunter=True, mouth="teeth", body=1.0, w=1.0, 
             h = hgt * (1.0 - 0.13 * abs(ky - 0.5))
             sh.append(bx("Accent", (0, bc[1] + ky, bc[2] + bh[2] - 0.1 + h * 0.5), (0.3, 0.34, h * 0.5)))
         sh.append(bx("Belly", (0, bc[1] + 0.5, bc[2] + bh[2] + hgt * 0.32), (0.32, 1.7, hgt * 0.2), paint=True))
+    if "hump" in feats:            # Concavenator / Deinocheirus: a tall stepped hump over the hips
+        for k, (ky, h) in enumerate(((0.2, 0.9), (0.9, 1.8), (1.5, 1.3), (2.0, 0.6))):
+            sh.append(bx("Accent", (0, bc[1] + ky, bc[2] + bh[2] - 0.1 + h * 0.5), (0.45, 0.36, h * 0.5), 0.1))
     if "spikes" in feats:
         for ky in (-1.3, -0.4, 0.5, 1.4):
             sh.append(bx("Accent", (0, bc[1] + ky, bc[2] + bh[2] + 0.3), (0.22, 0.3, 0.35)))
@@ -393,11 +440,11 @@ def toy_ptero(span=1.0, crest=1.0, neck=0.0, beak=1.0):
 # ============================================================================ roster
 TOY_R = {
     "Compy": (toy_biped, dict(head=1.0, snout=0.8, hunter=False, mouth="teeth", body=0.85, w=0.8, tail=1.2, arms="normal", legs=0.85, feats=("tuft",), mk="stripes", tail_up=0.4)),
-    "Velociraptor": (toy_biped, dict(head=0.95, snout=1.35, hunter=True, body=0.95, w=0.85, tail=1.35, arms="wings", legs=0.85, feats=("sickle", "tuft", "tail_fan"), mk="stripes", tail_up=0.5)),
+    "Velociraptor": (toy_biped, dict(head=0.95, snout=1.35, hunter=True, body=0.9, w=0.72, tail=1.55, hip=1.35, chest=0.85, arms="wings", legs=0.85, feats=("sickle", "tuft", "tail_fan"), mk="stripes", tail_up=0.5)),
     "Parasaurolophus": (toy_biped, dict(head=0.95, snout=1.0, hunter=False, mouth="bill", body=1.05, w=1.05, neck=0.15, tail=1.0, arms="normal", feats=("tube",), mk="saddle")),
-    "Dilophosaurus": (toy_biped, dict(head=0.95, snout=1.05, hunter=True, body=0.95, w=0.9, tail=1.1, arms="normal", legs=0.9, feats=("double_crest", "frill"), mk="spots")),
-    "Baryonyx": (toy_biped, dict(head=0.95, snout=1.75, hunter=True, body=1.0, w=0.95, tail=1.1, arms="thumb", legs=0.9, mk="spots")),
-    "Spinosaurus": (toy_biped, dict(head=1.0, snout=1.8, hunter=True, body=1.1, w=1.0, tail=1.2, arms="normal", feats=("sail",), mk=None)),
+    "Dilophosaurus": (toy_biped, dict(head=0.95, snout=1.05, hunter=True, body=0.95, w=0.82, tail=1.2, hip=1.15, chest=0.95, arms="normal", legs=0.9, feats=("double_crest", "frill"), mk="spots")),
+    "Baryonyx": (toy_biped, dict(head=0.95, snout=1.75, hunter=True, body=1.3, w=0.9, tail=1.3, hip=0.85, chest=1.0, arms="thumb", legs=0.9, mk="spots")),
+    "Spinosaurus": (toy_biped, dict(head=1.0, snout=1.8, hunter=True, body=1.4, w=1.0, tail=1.45, hip=0.8, chest=1.15, arms="normal", feats=("sail",), mk=None)),
     "Pachycephalosaurus": (toy_biped, dict(head=1.0, snout=0.7, hunter=False, mouth="beak", body=0.95, w=1.0, tail=1.0, arms="normal", feats=("dome",), mk="stripes")),
     "Ankylosaurus": (toy_quad, dict(kind="ankylo", head=0.95, body=1.0, w=1.15, tail=1.0)),
     "Triceratops": (toy_quad, dict(kind="cera", head=1.1, body=1.05, w=1.05, horns="tri", frill=1.0)),
@@ -407,22 +454,41 @@ TOY_R = {
     "Iguanodon": (toy_biped, dict(head=0.95, snout=1.0, hunter=False, mouth="beak", body=1.05, w=1.1, neck=0.3, tail=1.0, arms="spike", mk="stripes")),
     "Corythosaurus": (toy_biped, dict(head=0.95, snout=0.95, hunter=False, mouth="bill", body=1.0, w=1.05, neck=0.4, tail=1.0, arms="normal", feats=("helmet",), mk="spots")),
     "Ouranosaurus": (toy_biped, dict(head=0.95, snout=1.0, hunter=False, mouth="bill", body=1.05, w=1.0, neck=0.3, tail=1.0, arms="normal", feats=("sail",), mk=None)),
-    "Cryolophosaurus": (toy_biped, dict(head=1.0, snout=1.15, hunter=True, body=1.0, w=0.95, tail=1.1, arms="normal", feats=("fan_crest",), mk="stripes")),
+    "Cryolophosaurus": (toy_biped, dict(head=1.0, snout=1.15, hunter=True, body=1.0, w=0.9, tail=1.15, hip=1.1, chest=1.05, arms="normal", feats=("fan_crest",), mk="stripes")),
     "Therizinosaurus": (toy_biped, dict(head=0.85, snout=0.8, hunter=False, mouth="beak", body=1.0, w=1.15, neck=1.0, tail=0.85, arms="scythe", feats=("feathers",), mk=None)),
     "Brachiosaurus": (toy_quad, dict(kind="sauro", neck="up", head=1.2, body=1.0, w=1.0, tail=0.9, feats=("nasal",), mk="spots", legs=1.1)),
-    "Allosaurus": (toy_biped, dict(head=1.0, snout=1.25, hunter=True, body=1.0, w=0.95, tail=1.1, arms="normal", feats=("brow_horns", "snout_ridge"), mk="stripes")),
+    "Allosaurus": (toy_biped, dict(head=1.0, snout=1.25, hunter=True, body=1.15, w=1.0, tail=1.2, hip=1.05, chest=1.3, arms="normal", feats=("brow_horns", "snout_ridge"), mk="stripes")),
     "Styracosaurus": (toy_quad, dict(kind="cera", head=1.1, body=1.0, w=1.0, horns="styraco", frill=1.0, feats=("frill_spikes",))),
     "Diplodocus": (toy_quad, dict(kind="sauro", neck="long", head=1.3, body=1.05, w=1.15, tail=0.95, mk="stripes")),
-    "Microraptor": (toy_biped, dict(head=0.95, snout=1.1, hunter=True, body=0.85, w=0.75, tail=1.4, arms="wings", legs=0.8, feats=("tuft", "tail_fan"), mk="stripes", tail_up=0.5)),
+    "Microraptor": (toy_biped, dict(head=0.95, snout=1.1, hunter=True, body=0.8, w=0.68, tail=1.6, hip=1.3, chest=0.8, arms="wings", legs=0.8, feats=("tuft", "tail_fan"), mk="stripes", tail_up=0.5)),
     "Kentrosaurus": (toy_quad, dict(kind="stego", head=0.85, body=1.0, w=0.95, tail=1.15, plates=8, feats=("kentro",))),
     "Amargasaurus": (toy_quad, dict(kind="sauro", neck="long", head=1.2, body=0.95, w=0.95, tail=1.2, feats=("neck_spines",))),
-    "Carnotaurus": (toy_biped, dict(head=1.05, snout=0.85, hunter=True, body=1.0, w=0.95, tail=1.1, arms="tiny", feats=("bull_horns",), mk="spots")),
-    "Giganotosaurus": (toy_biped, dict(head=1.05, snout=1.25, hunter=True, body=1.1, w=1.05, tail=1.15, arms="normal", feats=("spikes", "brow_horns"), mk="stripes")),
-    "TRex": (toy_biped, dict(head=0.95, snout=1.25, hunter=True, body=1.05, w=1.05, tail=1.05, arms="tiny", feats=(), mk="stripes")),
+    "Carnotaurus": (toy_biped, dict(head=1.05, snout=0.85, hunter=True, body=0.95, w=0.85, tail=1.3, hip=1.3, chest=1.0, arms="tiny", feats=("bull_horns",), mk="spots")),
+    "Giganotosaurus": (toy_biped, dict(head=1.05, snout=1.25, hunter=True, body=1.3, w=1.25, tail=1.3, hip=1.0, chest=1.75, legs=1.2, arms="normal", feats=("spikes", "brow_horns"), mk="stripes")),
+    "TRex": (toy_biped, dict(head=0.95, snout=1.25, hunter=True, body=1.15, w=1.15, tail=1.15, hip=1.05, chest=1.6, legs=1.15, arms="tiny", feats=(), mk="stripes")),
     "Pteranodon": (toy_ptero, dict(span=1.0, crest=1.2, neck=0.0, beak=1.0)),
     "Archaeopteryx": (toy_biped, dict(head=0.95, snout=0.75, hunter=False, mouth="beak", body=0.85, w=0.8, tail=1.3, arms="wings", legs=0.8, feats=("tuft", "tail_fan", "feathers"), mk=None, tail_up=0.3)),
     "Quetzalcoatlus": (toy_ptero, dict(span=1.35, crest=0.7, neck=1.3, beak=1.3)),
+    # ---- secret Mythic dinos, one per area (rare catch, sparkle aura in game)
+    "Dracorex": (toy_biped, dict(head=1.05, snout=0.8, hunter=False, mouth="beak", body=0.95, w=0.95, tail=1.1, arms="normal", hip=1.1,
+                                 feats=("dome", "brow_horns", "spikes"), mk="stripes")),
+    "Concavenator": (toy_biped, dict(head=0.95, snout=1.3, hunter=True, body=1.1, w=0.9, tail=1.35, arms="normal", hip=1.15,
+                                     feats=("hump", "tuft"), mk="spots")),
+    "Kosmoceratops": (toy_quad, dict(kind="cera", head=1.15, body=1.0, w=1.0, horns="tri", frill=1.25, feats=("frill_spikes",), mk="stripes")),
+    "Deinocheirus": (toy_biped, dict(head=0.85, snout=1.1, hunter=False, mouth="bill", body=1.25, w=1.1, neck=0.8, tail=0.9, arms="scythe",
+                                     hip=1.2, feats=("hump", "feathers"), mk=None)),
+    "Tsintaosaurus": (toy_biped, dict(head=0.95, snout=1.0, hunter=False, mouth="bill", body=1.05, w=1.0, neck=0.3, tail=1.05, arms="normal",
+                                      feats=("unicorn",), mk="spots")),
+    "Yutyrannus": (toy_biped, dict(head=1.0, snout=1.2, hunter=True, body=1.15, w=1.1, tail=1.25, hip=1.05, chest=1.4, arms="normal",
+                                   feats=("feathers", "tuft", "snout_ridge"), mk="stripes")),
+    "Mamenchisaurus": (toy_quad, dict(kind="sauro", neck="up", head=1.0, body=1.0, w=0.95, tail=1.3, feats=("neck_spines",), mk="stripes", legs=1.1)),
+    "Regaliceratops": (toy_quad, dict(kind="cera", head=1.15, body=1.0, w=1.05, horns="styraco", frill=1.4, feats=("frill_spikes",), mk="spots")),
+    "Ceratosaurus": (toy_biped, dict(head=1.0, snout=1.3, hunter=True, body=1.1, w=0.95, tail=1.3, hip=1.1, chest=1.2, arms="normal",
+                                     feats=("nose_horn", "spikes", "brow_horns"), mk="stripes")),
+    "Hatzegopteryx": (toy_ptero, dict(span=1.6, crest=1.5, neck=0.5, beak=1.45)),
 }
+MYTHICS = ("Dracorex", "Concavenator", "Kosmoceratops", "Deinocheirus", "Tsintaosaurus", "Yutyrannus", "Mamenchisaurus", "Regaliceratops",
+           "Ceratosaurus", "Hatzegopteryx")
 
 
 def build_toy(name, cell=TOY_CELL):

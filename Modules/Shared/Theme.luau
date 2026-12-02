@@ -48,6 +48,7 @@ Theme.Rarity = {
     Common = hex("B0BEC5"),
     Rare = hex("3FB8FF"),
     Legendary = hex("FFC531"),
+    Mythic = hex("FF5EDB"),
 }
 
 Theme.Size = {

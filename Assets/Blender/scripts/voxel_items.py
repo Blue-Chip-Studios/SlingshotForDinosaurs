@@ -24,14 +24,14 @@ ITEM_COLOURS = {
     "FishBlue": "2F8FE8", "FishBelly": "EAF7FF", "FishFin": "FF8A2A", "Eye": "FFFFFF", "Pupil": "141018",
     "Meat": "D8343C", "Fat": "FFD9C9", "Bone": "F6F1E4",
     "EggGold": "FFC531", "EggShine": "FFF3A6", "EggCrack": "A86E08",
-    "Amber": "FF9A1A", "AmberDark": "D06A06", "Bug": "2A1E18",
+    "Amber": "FF9A1A", "AmberDark": "D06A06", "Bug": "2A1E18", "BugWing": "F2F6FF",
     "Crust": "3A2A50", "MeteorGlow": "B05CFF",
     "Wood": "B5773C", "WoodDark": "8A5528", "Leather": "6E4022", "Band": "E8324E", "Pouch": "8A5530",
     "Stone": "F4F1EA", "Rock": "9C8A7A", "RockDark": "4A3F3A", "Leaves": "5DC93E",
 }
 GLOW = {"MeteorGlow", "Shine"}
 # Sculpt priority: thin parts claim shared voxels before the big masses (bands, bug, eyes, stems).
-SCULPT_RANK = {"Pupil": -2, "Eye": -1, "Bug": -1, "Band": 0, "Stone": 1, "Leather": 2, "Stem": 2, "Leaf": 2,
+SCULPT_RANK = {"Pupil": -2, "Eye": -1, "Bug": -1, "BugWing": -1, "Band": 0, "Stone": 1, "Leather": 2, "Stem": 2, "Leaf": 2,
                "FishFin": 3, "Bone": 3, "Pouch": 4, "WoodDark": 5, "Wood": 6, "Leaves": 7, "RockDark": 7, "Rock": 8}
 
 
@@ -126,22 +126,27 @@ def bait_egg():
 
 
 def bait_amber():
-    # A faceted amber gem (stepped crystal, not a box) with a big dark mosquito pressed into the front
-    # face: wings spread, so it reads as a bug from across the shop. Amber is see-through in game.
+    # An amber gem with a mosquito painted on its front as a pixel sprite on whole blocks (C = one
+    # block). Thin 3D bug parts were narrower than a block and vanished, leaving an eye-like blob.
+    C = 0.13
     sh = [S("ell", "Body", (0, 0, 0.95), (0.7, 0.55, 0.95)),
-          S("ell", "AmberDark", (0.35, 0.3, 0.6), (0.6, 0.5, 0.6), paint=True),
-          S("box", "Shine", (-0.38, -0.5, 1.5), (0.07, 0.06, 0.16))]
-    y = -0.58
-    # Pixel-art mosquito: thin body, head and needle, wings in a V going up and out, legs angled down
-    # (a straight bar of wings read as sunglasses).
-    sh += [S("box", "Bug", (0.0, y, 0.92), (0.06, 0.07, 0.3)),                          # body
-           S("box", "Bug", (0.0, y, 1.3), (0.07, 0.07, 0.07)),                          # head
-           S("box", "Bug", (0.0, y, 1.5), (0.025, 0.07, 0.12))]                         # needle
+          S("ell", "AmberDark", (0.4, 0.3, 0.55), (0.55, 0.5, 0.55), paint=True),
+          S("box", "Shine", (-0.4, -0.5, 1.55), (0.07, 0.06, 0.14))]
+
+    def px(region, gx, gz):
+        # paint the front-facing surface blocks at grid cell (gx, gz) around the gem centre
+        # voxel centres sit at odd multiples of C/2 (x) and at (k + 0.5) * C (z): land on exactly one block
+        sh.append(S("box", region, ((gx + 0.5) * C, -0.45, (7 + gz + 0.5) * C), (C * 0.45, 0.25, C * 0.45), paint=True))
+
+    for gz in (-2, -1, 0, 1):          # body
+        px("Bug", 0, gz)
+    px("Bug", 0, 2)                    # head
+    px("Bug", 0, 3)                    # needle
     for sx in (-1, 1):
-        for i, (dx, dz) in enumerate(((0.16, 1.12), (0.29, 1.25), (0.42, 1.38))):       # wing
-            sh.append(S("box", "Bug", (sx * dx, y, dz), (0.065, 0.07, 0.065)))
-        for (dx, dz) in ((0.14, 0.78), (0.27, 0.65)):                                  # leg
-            sh.append(S("box", "Bug", (sx * dx, y, dz), (0.065, 0.07, 0.04)))
+        for (gx, gz) in ((1, 1), (2, 2), (3, 2), (2, 1)):      # wings up and out
+            px("BugWing", sx * gx, gz)
+        for (gx, gz) in ((1, -1), (2, -2), (1, 0)):            # legs
+            px("Bug", sx * gx, gz)
     return sh
 
 
@@ -245,3 +250,69 @@ def item_sheet(path):
     render(sc, path)
     bpy.context.window.scene = bpy.data.scenes[ASSET_SCENE]
     return path
+
+
+# ------------------------------------------------------------------------------------------- icons
+
+SLING_TIERS = {"Twig": "8B5A2B", "Bamboo": "9CCC65", "Bone": "EDE6C8", "TarRubber": "3A2F2A", "MammothTusk": "C9B9A8",
+               "Obsidian": "263238", "Meteorite": "8E44FF", "Crystal": "3FB8F0", "Celestial": "FFC531"}   # = ShopConfig Color
+
+
+def item_icon(name, path, overrides=None, size=512, view=(-0.75, -1.0, 0.55)):
+    """Shop-card icon of a block item: three-quarter view, soft studio light, transparent background,
+    framed to fill the card (same look as the dino portraits)."""
+    from bpy_extras.object_utils import world_to_camera_view
+    for s in list(bpy.data.scenes):
+        if s.name.startswith("VXI_Icon"):
+            bpy.data.scenes.remove(s)
+    sc = new_scene("VXI_Icon", size, size, samples=48)
+    sc.render.film_transparent = True
+    w = bpy.data.worlds.new("VXI_IconWorld")
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.9
+    sc.world = w
+    objs = place_item(sc, name, (0, 0, 0), rot_z=0, scale=1.0, overrides=overrides)
+    pts = [d.matrix_world @ Vector(c) for d in objs for c in d.bound_box]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    c = (lo + hi) / 2
+    span = (hi - lo).length
+    sun = bpy.data.lights.new("Key", "SUN")
+    sun.energy = 3.4
+    sun.angle = 0.3
+    so = link(sc, bpy.data.objects.new("Key", sun))
+    so.rotation_euler = (0.9, 0.1, -0.9)
+    d = Vector(view).normalized()
+    cam = camera(sc, c + d * span * 0.4, c, lens=50)
+    for _ in range(80):
+        bpy.context.view_layer.update()
+        uv = [world_to_camera_view(sc, cam, p) for p in pts]
+        if min(u.x for u in uv) > 0.06 and max(u.x for u in uv) < 0.94 and min(u.y for u in uv) > 0.06 and max(u.y for u in uv) < 0.94:
+            break
+        cam.location = c + (cam.location - c) * 1.04
+    bpy.context.view_layer.update()
+    uv = [world_to_camera_view(sc, cam, p) for p in pts]
+    cx = (min(u.x for u in uv) + max(u.x for u in uv)) / 2 - 0.5
+    cy = (min(u.y for u in uv) + max(u.y for u in uv)) / 2 - 0.5
+    dist = (cam.location - c).length
+    wv = 2 * dist * math.tan(cam.data.angle / 2)
+    m = cam.matrix_world.to_3x3()
+    cam.location += m.col[0] * cx * wv + m.col[1] * cy * wv
+    sc.view_settings.view_transform = "Standard"
+    render(sc, path)
+    bpy.context.window.scene = bpy.data.scenes[ASSET_SCENE]
+    return path
+
+
+def render_item_icons(out_dir):
+    os.makedirs(out_dir, exist_ok=True)
+    out = []
+    for bid in BAITS:
+        view = (-0.25, -1.0, 0.25) if bid == "AmberMosquito" else (-0.75, -1.0, 0.55)   # face-on so the bug reads
+        out.append(item_icon("Bait_" + bid, os.path.join(out_dir, "Bait_%s.png" % bid), view=view))
+    for tier, hexc in SLING_TIERS.items():
+        dark = "%02X%02X%02X" % tuple(int(int(hexc[i:i + 2], 16) * 0.72) for i in (0, 2, 4))
+        out.append(item_icon("SlingshotItem", os.path.join(out_dir, "Sling_%s.png" % tier), overrides={"Wood": hexc, "WoodDark": dark},
+                             view=(-0.4, -1.0, 0.35)))
+    return out

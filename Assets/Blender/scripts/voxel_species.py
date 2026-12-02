@@ -579,6 +579,12 @@ def chibi_trex(**k):
 
 
 R["TRexChibi"] = (chibi_trex, {})
+# Secret Mythic dinos: bold two-tone palettes with a contrasting glow accent.
+PAL.update({"Dracorex": ("2ED47A", "F0FFF4", "FFD23F"), "Concavenator": ("1FA3A3", "E6FFF9", "FF4FA3"),
+            "Kosmoceratops": ("3A5BFF", "E8EEFF", "FFC531"), "Deinocheirus": ("D9364A", "FFE6E0", "FFD23F"),
+            "Tsintaosaurus": ("F2E8FF", "FFFFFF", "FF6FD8"), "Yutyrannus": ("E6F2FF", "FFFFFF", "2FB8FF"),
+            "Mamenchisaurus": ("8E4AD8", "F2E6FF", "FFB13B"), "Regaliceratops": ("C27BFF", "F4EAFF", "3FE0FF"),
+            "Ceratosaurus": ("2E2638", "6A5A78", "FF6A1A"), "Hatzegopteryx": ("FFC531", "FFF4CC", "7A3EFF")})
 PAL["TRexChibi"] = PAL["TRex"]
 
 

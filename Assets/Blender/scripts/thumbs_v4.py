@@ -12,6 +12,7 @@ import os
 
 exec(open(r"C:/Users/santa/SlingshotForDinosaurs/Assets/Blender/scripts/thumbs_v3.py").read())
 exec(open(r"C:/Users/santa/SlingshotForDinosaurs/Assets/Blender/scripts/avatars.py").read())
+exec(open(r"C:/Users/santa/SlingshotForDinosaurs/Assets/Blender/scripts/voxel_items.py").read())
 
 OUT4 = r"C:/Users/santa/SlingshotForDinosaurs/Assets/Exports/Thumbnails/v4"
 
@@ -36,7 +37,9 @@ def t4_launch(out):
     """Logo; a player beside the giant slingshot points down the canyon; the glowing bait arcs onto a T-Rex."""
     sc = scene3("T4_Launch")
     canyon(sc)
-    slingshot(sc, (-9.5, 3.0, 0), rot_z=18, scale=1.25)
+    if bpy.data.collections.get("VX_LaunchSlingshot") is None:
+        build_items(export=False)
+    place_item(sc, "LaunchSlingshot", (-9.5, 3.0, 0), rot_z=18, scale=1.25)          # the block slingshot from the game
     avatar2(sc, "A", (-4.6, -4.5, 0), rot_z=-14, pose="point_r", face="open", outfit="tee", shirt="2EC4F0",
             accent="FFFFFF", hair="spiky", hair_col="1E1A24", skin="tan")
     avatar2(sc, "B", (-12.5, 1.0, 0), rot_z=24, pose="cheer", face="open", outfit="hoodie", shirt="FF4FA3",
@@ -44,7 +47,11 @@ def t4_launch(out):
     toy(sc, "TRex", (8.0, 14, 0), rot_z=-62, height=11, tag="L")
     toy(sc, "Triceratops", (-3, 42, 0), rot_z=40, height=6, tag="L2")
     toy(sc, "Brachiosaurus", (14, 70, 0), rot_z=-60, height=13, tag="L3")
-    bait_streak(sc, (-9.0, 4, 7.5), (3.0, 12, 9.5))
+    bait_streak(sc, (-9.0, 4, 7.5), (-0.5, 6, 10.5))
+    # the real bait (a steak) riding the head of the streak instead of a plain glowing ball
+    for o in [o for o in sc.objects if o.name.startswith("Bait") and o.type == "MESH"]:
+        o.hide_render = True
+    place_item(sc, "Bait_Steak", (-0.9, 5.7, 9.6), rot_z=-40, scale=1.8)
     sun_and_rim(sc, (0, 6, 5), rim=0.5)
     cam = camera(sc, (0.5, -22, 5.5), (1.0, 12, 8.5), lens=26, focus=(-4.6, -4.5, 4), fstop=6)
     logo(sc, cam, u=0.0, v=0.68, size=1.0)

@@ -71,6 +71,7 @@ function CatchRoller.RollSpecies(sBiomeId: string, nLuck: number, bForceLegendar
         { Id = tBiome.Species[1], Chance = DinoConfig.RarityWeights.Common / 100, Default = true },
         { Id = tBiome.Species[2], Chance = DinoConfig.RarityWeights.Rare / 100 },
         { Id = tBiome.Species[3], Chance = DinoConfig.RarityWeights.Legendary / 100 },
+        tBiome.Mythic and { Id = tBiome.Mythic, Chance = DinoConfig.RarityWeights.Mythic / 100 } or nil,
     }
     return Pick(tOptions, nLuck)
 end

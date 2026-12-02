@@ -23,6 +23,7 @@ local Format = require(ReplicatedStorage.Shared.Format)
 local DinoConfig = require(ReplicatedStorage.Config.DinoConfig)
 local ShopConfig = require(ReplicatedStorage.Config.ShopConfig)
 local PetConfig = require(ReplicatedStorage.Config.PetConfig)
+local AssetConfig = require(ReplicatedStorage.Config.AssetConfig)
 local MonetizationConfig = require(ReplicatedStorage.Config.MonetizationConfig)
 local WeatherConfig = require(ReplicatedStorage.Config.WeatherConfig)
 local GameConfig = require(ReplicatedStorage.Config.GameConfig)
@@ -188,7 +189,9 @@ local function PetCard(scope, i: number, tPet)
         [Children] = {
             UI.Text(scope, { Text = tPet.Name, TextSize = 28, TextScaled = true, Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 34) }),
             UI.Chip(scope, { Text = tPet.Rarity, Color = tRarity.Color, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 44), Height = 28, TextSize = 18 }),
-            UI.Icon(scope, { Key = tPet.Species, Tint = tPet.Mutation and PET_TINT[tPet.Mutation], AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 72), Size = UDim2.fromOffset(120, 120) }),
+            -- a dedicated mutation portrait when there is one, else the species portrait tinted
+            UI.Icon(scope, { Key = if AssetConfig.Images["Pet_" .. tPet.Id] then "Pet_" .. tPet.Id else tPet.Species,
+                Tint = if AssetConfig.Images["Pet_" .. tPet.Id] then nil else tPet.Mutation and PET_TINT[tPet.Mutation], AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 72), Size = UDim2.fromOffset(120, 120) }),
             UI.Text(scope, { Text = `+{math.floor(tPet.Bonus * 100 + 0.5)}% {PetConfig.Perks[tPet.Perk].Label}`, TextSize = 26, Color = Theme.Cash,
                 Position = UDim2.fromOffset(10, 192), Size = UDim2.new(1, -20, 0, 30) }),
             UI.Button(scope, {
@@ -298,7 +301,10 @@ local function Index(scope)
     local tCards = {}
     local iOrder = 0
     for _, tBiome in DinoConfig.Biomes do
-        for _, sSpecies in tBiome.Species do
+        -- the area's three species, then its secret Mythic (a "???" silhouette until caught)
+        local tList = table.clone(tBiome.Species)
+        if tBiome.Mythic then table.insert(tList, tBiome.Mythic) end
+        for _, sSpecies in tList do
             iOrder += 1
             local tSpecies = DinoConfig.Species[sSpecies]
             local tDots = {}

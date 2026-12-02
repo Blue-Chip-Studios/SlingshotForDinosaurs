@@ -13,6 +13,7 @@ export type Biome = {
     MinMeters: number,
     Color: Color3,
     Species: { string },
+    Mythic: string?, -- secret Mythic species (not in Species, so wildlife and area lists ignore it)
 }
 
 export type Species = {
@@ -47,8 +48,9 @@ local RarityWeights = {
     Common = 70,
     Rare = 25,
     Legendary = 5,
+    Mythic = 0.4, -- the secret per-area Mythic (Biome.Mythic), on top of the 100
 }
-local RarityOrder = { "Common", "Rare", "Legendary" }
+local RarityOrder = { "Common", "Rare", "Legendary", "Mythic" }
 
 local function c(hex: string): Color3
     return Color3.fromHex(hex)
@@ -101,7 +103,25 @@ local Species: { [string]: Species } = {
     Pteranodon = S("Pteranodon", "Pteranodon", "SkyIslands", "Common", 2000000, "Flyer", 5, "F2A65A", "FFF1E0", "D94F70"),
     Archaeopteryx = S("Archaeopteryx", "Archaeopteryx", "SkyIslands", "Rare", 6000000, "Flyer", 3.2, "3FA0E0", "F4FAFF", "F5C542"),
     Quetzalcoatlus = S("Quetzalcoatlus", "Quetzalcoatlus", "SkyIslands", "Legendary", 20000000, "Flyer", 10, "E8E2D0", "FFFFFF", "E0503A"),
+
+    -- Secret Mythic dinos: one per area (Biome.Mythic), a 0.4% catch luck can boost, worth 30x the
+    -- area's Common. Shown as "???" in the Index until caught; sparkle aura in game.
+    Dracorex = S("Dracorex", "Dracorex", "Jungle", "Mythic", 30, "Ornithopod", 6.5, "2ED47A", "F0FFF4", "FFD23F"),
+    Concavenator = S("Concavenator", "Concavenator", "Swamp", "Mythic", 150, "Theropod", 7, "1FA3A3", "E6FFF9", "FF4FA3"),
+    Kosmoceratops = S("Kosmoceratops", "Kosmoceratops", "TarPits", "Mythic", 750, "Quadruped", 7.5, "3A5BFF", "E8EEFF", "FFC531"),
+    Deinocheirus = S("Deinocheirus", "Deinocheirus", "Badlands", "Mythic", 3600, "Theropod", 9, "D9364A", "FFE6E0", "FFD23F"),
+    Tsintaosaurus = S("Tsintaosaurus", "Tsintaosaurus", "CoralCoast", "Mythic", 18000, "Ornithopod", 8, "F2E8FF", "FFFFFF", "FF6FD8"),
+    Yutyrannus = S("Yutyrannus", "Yutyrannus", "IceAge", "Mythic", 90000, "Theropod", 10, "E6F2FF", "FFFFFF", "2FB8FF"),
+    Mamenchisaurus = S("Mamenchisaurus", "Mamenchisaurus", "Redwood", "Mythic", 450000, "Sauropod", 16, "8E4AD8", "F2E6FF", "FFB13B"),
+    Regaliceratops = S("Regaliceratops", "Regaliceratops", "CrystalCaves", "Mythic", 2250000, "Quadruped", 8, "C27BFF", "F4EAFF", "3FE0FF"),
+    Ceratosaurus = S("Ceratosaurus", "Ceratosaurus", "Volcano", "Mythic", 12000000, "Theropod", 12, "2E2638", "6A5A78", "FF6A1A"),
+    Hatzegopteryx = S("Hatzegopteryx", "Hatzegopteryx", "SkyIslands", "Mythic", 60000000, "Flyer", 11, "FFC531", "FFF4CC", "7A3EFF"),
 }
+local MYTHIC = { Jungle = "Dracorex", Swamp = "Concavenator", TarPits = "Kosmoceratops", Badlands = "Deinocheirus", CoralCoast = "Tsintaosaurus",
+    IceAge = "Yutyrannus", Redwood = "Mamenchisaurus", CrystalCaves = "Regaliceratops", Volcano = "Ceratosaurus", SkyIslands = "Hatzegopteryx" }
+for _, tBiome in Biomes do
+    tBiome.Mythic = MYTHIC[tBiome.Id]
+end
 
 -- Size roll. "Default" sizes share the leftover probability; luck only
 -- improves the non-default (bigger) outcomes.

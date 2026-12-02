@@ -286,6 +286,24 @@ function DinoModels.Build(tDino: { Species: string, Size: string, Mutation: stri
         oModel:ScaleTo(oModel:GetScale() * tSize.Scale)
     end
     ApplyMutation(oModel, tDino.Mutation)
+    if tSpecies.Rarity == "Mythic" and not oModel:FindFirstChild("Aura", true) then
+        -- Secret Mythic species: a pink-gold sparkle so it stands out in the park and on the reveal
+        -- (mutated Mythics keep their mutation's aura instead).
+        local oRoot = oModel.PrimaryPart or oModel:FindFirstChild("Body") or oModel:FindFirstChildWhichIsA("BasePart", true)
+        if oRoot then
+            local oAura = Instance.new("ParticleEmitter")
+            oAura.Name = "Aura"
+            oAura.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+            oAura.Color = ColorSequence.new(Color3.fromHex("FF5EDB"), Color3.fromHex("FFD23F"))
+            oAura.LightEmission = 1
+            oAura.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 0) })
+            oAura.Lifetime = NumberRange.new(0.8, 1.4)
+            oAura.Rate = 10
+            oAura.Speed = NumberRange.new(1, 3)
+            oAura.SpreadAngle = Vector2.new(180, 180)
+            oAura.Parent = oRoot
+        end
+    end
     oModel:SetAttribute("Species", tDino.Species)
     return oModel
 end

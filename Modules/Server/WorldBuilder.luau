@@ -894,9 +894,9 @@ local function BuildPedestals()
         oLabel.MaxDistance = 90
         oModel.Parent = oShop
     end
-    local tSlingColors = { "8B5A2B", "9CCC65", "F5F5DC", "3A2F2A", "D7CCC8", "263238", "8E44FF" }
+    -- Tier colours live in ShopConfig (the old 7-colour list left Crystal and Celestial white).
     for i, tItem in ShopConfig.Slingshots do
-        Pedestal("Slingshot", i, tItem, WorldLayout.SlingshotPedestal(i), Color3.fromHex(tSlingColors[i] or "FFFFFF"))
+        Pedestal("Slingshot", i, tItem, WorldLayout.SlingshotPedestal(i), tItem.Color or Color3.fromHex("8B5A2B"))
     end
     for i, tItem in ShopConfig.Bait do
         Pedestal("Bait", i, tItem, WorldLayout.BaitPedestal(i), tItem.Color)

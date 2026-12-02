@@ -18,15 +18,15 @@ return {
     -- Slingshots step ~1.3x each so every tier reaches about one more area (never skipping several).
     -- Prices are ~10-15 minutes of income at the area where that tier is needed (progression simulator).
     Slingshots = {
-        { Id = "Twig", Name = "Twig Slingshot", Multiplier = 3, Price = 0 },
-        { Id = "Bamboo", Name = "Bamboo Slingshot", Multiplier = 4, Price = 250, ProductKey = "Slingshot_Bamboo" },
-        { Id = "Bone", Name = "Bone Slingshot", Multiplier = 5, Price = 4000, ProductKey = "Slingshot_Bone" },
-        { Id = "TarRubber", Name = "Tar-Rubber Slingshot", Multiplier = 6.5, Price = 50000, ProductKey = "Slingshot_TarRubber" },
-        { Id = "MammothTusk", Name = "Mammoth Tusk Slingshot", Multiplier = 8.5, Price = 800000, ProductKey = "Slingshot_MammothTusk" },
-        { Id = "Obsidian", Name = "Obsidian Slingshot", Multiplier = 11, Price = 12000000, ProductKey = "Slingshot_Obsidian" },
-        { Id = "Meteorite", Name = "Meteorite Slingshot", Multiplier = 14, Price = 200000000, ProductKey = "Slingshot_Meteorite" },
-        { Id = "Crystal", Name = "Crystal Slingshot", Multiplier = 18, Price = 4000000000, ProductKey = "Slingshot_Crystal" },
-        { Id = "Celestial", Name = "Celestial Slingshot", Multiplier = 23, Price = 80000000000, ProductKey = "Slingshot_Celestial" },
+        { Id = "Twig", Name = "Twig Slingshot", Multiplier = 3, Price = 0, Color = Color3.fromHex("8B5A2B") },
+        { Id = "Bamboo", Name = "Bamboo Slingshot", Multiplier = 4, Price = 250, ProductKey = "Slingshot_Bamboo", Color = Color3.fromHex("9CCC65") },
+        { Id = "Bone", Name = "Bone Slingshot", Multiplier = 5, Price = 4000, ProductKey = "Slingshot_Bone", Color = Color3.fromHex("EDE6C8") },
+        { Id = "TarRubber", Name = "Tar-Rubber Slingshot", Multiplier = 6.5, Price = 50000, ProductKey = "Slingshot_TarRubber", Color = Color3.fromHex("3A2F2A") },
+        { Id = "MammothTusk", Name = "Mammoth Tusk Slingshot", Multiplier = 8.5, Price = 800000, ProductKey = "Slingshot_MammothTusk", Color = Color3.fromHex("C9B9A8") },
+        { Id = "Obsidian", Name = "Obsidian Slingshot", Multiplier = 11, Price = 12000000, ProductKey = "Slingshot_Obsidian", Color = Color3.fromHex("263238") },
+        { Id = "Meteorite", Name = "Meteorite Slingshot", Multiplier = 14, Price = 200000000, ProductKey = "Slingshot_Meteorite", Color = Color3.fromHex("8E44FF") },
+        { Id = "Crystal", Name = "Crystal Slingshot", Multiplier = 18, Price = 4000000000, ProductKey = "Slingshot_Crystal", Color = Color3.fromHex("3FB8F0") },
+        { Id = "Celestial", Name = "Celestial Slingshot", Multiplier = 23, Price = 80000000000, ProductKey = "Slingshot_Celestial", Color = Color3.fromHex("FFC531") },
     },
 
     Bait = {
@@ -51,7 +51,7 @@ return {
     -- Power per tick while standing on a pad (taps add GameConfig.TrainTapFraction of this each).
     -- Power is the main gate all game: each area needs ~2.5x the previous Power.
     Pads = {
-        { Id = "Pebble", Name = "Pebble Pad", RequiredPower = 0, PowerPerTick = 1, Color = Color3.fromHex("B0BEC5") },
+        { Id = "Pebble", Name = "Pebble Pad", RequiredPower = 0, PowerPerTick = 1, Color = Color3.fromHex("3FD9C2") }, -- teal: grey neon glowed white,
         { Id = "Boulder", Name = "Boulder Pad", RequiredPower = 250, PowerPerTick = 3, Color = Color3.fromHex("8D6E63") },
         { Id = "Fossil", Name = "Fossil Pad", RequiredPower = 3000, PowerPerTick = 8, Color = Color3.fromHex("FFD54F") },
         { Id = "Lava", Name = "Lava Pad", RequiredPower = 18000, PowerPerTick = 20, Color = Color3.fromHex("FF6A1A") },
