@@ -287,3 +287,6 @@ Significant autonomous (BCDK Recommended) decisions, newest last. Each entry: wh
       - **Sauropods:** thicker necks and bigger heads.
       - **Compy:** recoloured yellow and orange. As the first catch it must not blend into the green jungle.
     - **Known heavy look:** on Magma Ankylosauruses the whole armour shell glows (it is all marking).
+
+## 102. Store icon and thumbnails v3 uploaded (2026-12-02)
+Icon 94551215647014; previews in order Launch 87429843474167, Cosmic 92934601082766, Collect 91373267878629, Mutations 93489074912602, Pets 120323949714318 (group-owned Open Use images). Set on place 112349951625680 with `Assets/Blender/scripts/set_place_media.sh` (Assets API `updateMask=icon|previews`). Launch first because it shows the core loop; Collect third as the strongest "lots to get" image.

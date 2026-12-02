@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Uploads one asset file to Roblox via Open Cloud (Assets API) and prints "NAME ASSET_ID".
-# Usage: upload_asset.sh <file> <assetType: Model|Audio|Decal> <displayName> [groupId]
+# Usage: upload_asset.sh <file> <assetType: Model|Audio|Decal|Image> <displayName> [groupId]
 # Reads ROBLOX_API_KEY from the project's .env internally and never prints it.
 set -u
 FILE="$1"; TYPE="$2"; NAME="$3"; GROUP="${4:-144483796}"
@@ -13,7 +13,8 @@ case "$FILE" in
   *.png) CT="image/png" ;;
   *) CT="application/octet-stream" ;;
 esac
-REQ=$(printf '{"assetType":"%s","displayName":"%s","description":"SlingshotForDinosaurs asset","creationContext":{"creator":{"groupId":"%s"}}}' "$TYPE" "$NAME" "$GROUP")
+PRIV=""; [ "$TYPE" = "Image" ] && PRIV=',"assetPrivacy":"OpenUse"'
+REQ=$(printf '{"assetType":"%s","displayName":"%s","description":"SlingshotForDinosaurs asset","creationContext":{"creator":{"groupId":"%s"}%s}}' "$TYPE" "$NAME" "$GROUP" "$PRIV")
 RESP=$(curl -s -X POST "https://apis.roblox.com/assets/v1/assets" -H "x-api-key: $KEY" \
   --form-string "request=$REQ" -F "fileContent=@$FILE;type=$CT")
 OP=$(echo "$RESP" | sed -nE 's/.*"operationId":"([^"]+)".*/\1/p')
