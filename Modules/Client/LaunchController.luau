@@ -33,6 +33,7 @@ local DinoConfig = require(ReplicatedStorage.Config.DinoConfig)
 local DinoModels = require(ReplicatedStorage.ClientModules.DinoModels)
 local SoundController = require(ReplicatedStorage.ClientModules.SoundController)
 local DataClient = require(ReplicatedStorage.ClientModules.DataClient)
+local VoxelConfig = require(ReplicatedStorage.Config.VoxelConfig)
 
 local oPlayer = Players.LocalPlayer
 local oRequestLaunch, oBounce, oBounceResult, oCatchResult, oFlightBroadcast
@@ -152,7 +153,47 @@ local function Geyser(vGround: Vector3, nTopY: number)
     end)
 end
 
-local function MakeBait(cColor: Color3): BasePart
+-- The block-art bait model (ReplicatedStorage.Assets.World.Bait_<id>), coloured by VoxelConfig.ItemRoles
+-- and welded to the invisible flight part so it moves (and tumbles) with it. Falls back to a ball.
+local BAIT_SIZE = 5.5 -- studs across: the follow-cam sits ~80 studs back, so it must be chunky to read on a phone
+local function AttachBaitModel(oBait: BasePart, sBaitId: string?): boolean
+    local oAssets = ReplicatedStorage:FindFirstChild("Assets")
+    local oWorld = oAssets and oAssets:FindFirstChild("World")
+    local oTemplate = sBaitId and oWorld and oWorld:FindFirstChild("Bait_" .. sBaitId)
+    if not (oTemplate and oTemplate:IsA("Model")) then return false end
+    local oModel = oTemplate:Clone()
+    local oKit = ReplicatedStorage:FindFirstChild("VoxelKit")
+    local oStud = oKit and oKit:FindFirstChild("StudSurface")
+    for _, o in oModel:GetDescendants() do
+        if o:IsA("BasePart") then
+            local tRole = VoxelConfig.ItemRoles[(o.Name:gsub("%.%d+$", ""))]
+            if tRole then
+                o.Color = Color3.fromHex(tRole[1])
+                o.Material = if tRole[2] then Enum.Material.Neon else Enum.Material.SmoothPlastic
+                o.Transparency = tRole[3] or 0
+            end
+            o.Anchored, o.CanCollide, o.CanQuery, o.CanTouch, o.Massless = false, false, false, false, true
+            o.CastShadow = false
+            if oStud and o:IsA("MeshPart") and o.Material ~= Enum.Material.Neon then oStud:Clone().Parent = o end
+        end
+    end
+    local cf, vSize = oModel:GetBoundingBox()
+    oModel:ScaleTo(oModel:GetScale() * BAIT_SIZE / math.max(vSize.X, vSize.Y, vSize.Z, 0.1))
+    cf = oModel:GetBoundingBox()
+    oModel:PivotTo(oBait.CFrame * cf:ToObjectSpace(oModel:GetPivot()))
+    for _, o in oModel:GetDescendants() do
+        if o:IsA("BasePart") then
+            local oWeld = Instance.new("WeldConstraint")
+            oWeld.Part0, oWeld.Part1 = oBait, o
+            oWeld.Parent = o
+        end
+    end
+    oModel.Name = "BaitModel"
+    oModel.Parent = oBait
+    return true
+end
+
+local function MakeBait(cColor: Color3, sBaitId: string?): BasePart
     local oBait = Instance.new("Part")
     oBait.Name = "Bait"
     oBait.Shape = Enum.PartType.Ball
@@ -162,6 +203,9 @@ local function MakeBait(cColor: Color3): BasePart
     oBait.Anchored = true
     oBait.CanCollide = false
     oBait.CanQuery = false
+    if AttachBaitModel(oBait, sBaitId) then
+        oBait.Transparency = 1
+    end
     local a0 = Instance.new("Attachment")
     a0.Position = Vector3.new(0, 0.8, 0)
     a0.Parent = oBait
@@ -339,6 +383,8 @@ local function OnLanded(tF: Flight)
     Burst(vLand, Color3.fromHex("D7CCC8"), 25, 1.4)
     SoundController:Play("Impact")
     tF.oBait.Transparency = 1
+    local oBaitModel = tF.oBait:FindFirstChild("BaitModel")
+    if oBaitModel then oBaitModel:Destroy() end
     -- Wait for the server's catch (normally already here, or within a fraction of a second).
     local nTimeout = os.clock() + 4
     while not tF.Result and os.clock() < nTimeout do
@@ -358,7 +404,7 @@ local function Fly(tPlan)
         Windows = tPlan.Windows,
         Bounces = 0,
         WindowState = {},
-        oBait = MakeBait(tPlan.BaitColor or Color3.new(1, 0.3, 0.5)),
+        oBait = MakeBait(tPlan.BaitColor or Color3.new(1, 0.3, 0.5), tPlan.BaitId),
         Landed = false,
         Result = nil,
         Tutorial = tPlan.Tutorial == true,
@@ -380,7 +426,7 @@ local function Fly(tPlan)
         end
         local nT = os.clock() - tF.StartedAt
         local vPos, nAlpha = SegmentPoint(tF.Segment, nT)
-        tF.oBait.Position = vPos
+        tF.oBait.CFrame = CFrame.new(vPos) * CFrame.Angles(nT * 7, nT * 4, 0) -- tumbling in flight
         Store.Values.LiveMeters:set(CanyonMath.ZToMeters(vPos.Z))
         -- Bounce windows: spawn the geyser just before, open the prompt around it.
         local bOpen = false
@@ -501,7 +547,7 @@ function mLaunch.PreloadAsync(self)
     -- Other players' launches: a light local arc, no camera.
     oFlightBroadcast:OnClientEvent(function(t)
         if t.UserId == oPlayer.UserId then return end
-        local oBait = MakeBait(Color3.fromHex("FFE14D"))
+        local oBait = MakeBait(Color3.fromHex("FFE14D"), t.BaitId)
         local nStart = os.clock()
         local nHeight = CanyonMath.ArcHeight(t.Origin, t.Landing)
         local oConn
@@ -512,7 +558,7 @@ function mLaunch.PreloadAsync(self)
                 oBait:Destroy()
                 return
             end
-            oBait.Position = CanyonMath.ArcPoint(t.Origin, t.Landing, nHeight, nAlpha)
+            oBait.CFrame = CFrame.new(CanyonMath.ArcPoint(t.Origin, t.Landing, nHeight, nAlpha)) * CFrame.Angles(nAlpha * 20, nAlpha * 12, 0)
         end)
     end)
 end

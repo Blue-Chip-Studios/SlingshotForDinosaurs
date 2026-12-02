@@ -111,7 +111,12 @@ local function ColourProp(oModel: Model, tOverrides: { [string]: Color3 }?)
                 o.CastShadow = false
             end
             local tRole = PROP_ROLES[sRole]
-            if tRole then
+            local tItem = VoxelConfig.ItemRoles[sRole]
+            if not tRole and tItem then
+                o.Color = (tOverrides and tOverrides[sRole]) or Color3.fromHex(tItem[1])
+                o.Material = if tItem[2] then Enum.Material.Neon else Enum.Material.SmoothPlastic
+                o.Transparency = tItem[3] or 0
+            elseif tRole then
                 o.Color = (tOverrides and tOverrides[sRole]) or tRole[1]
                 o.Material = tRole[2]
                 if sRole == "Ice" or sRole == "Water" then
@@ -138,7 +143,7 @@ local function PlaceProp(sAsset: string, cf: CFrame, nScale: number, fnTemp: (Mo
         local oStud = oKit and oKit:FindFirstChild("StudSurface")
         if oStud and VoxelConfig.Props[sAsset] then
             for _, o in oModel:GetDescendants() do
-                if o:IsA("MeshPart") then oStud:Clone().Parent = o end
+                if o:IsA("MeshPart") and o.Material ~= Enum.Material.Neon and o.Transparency < 1 then oStud:Clone().Parent = o end
             end
         end
         oModel:ScaleTo(nScale)
@@ -612,11 +617,17 @@ local function BuildPedestals()
         oModel:SetAttribute("ItemId", tItem.Id)
         oModel:SetAttribute("Tier", i)
         local oBase = Part({ Name = "Base", Size = Vector3.new(10, 4, 10), Position = vPos + Vector3.new(0, 2, 0), Color = Color3.fromHex("F4F1EA"), Material = Enum.Material.SmoothPlastic, Parent = oModel })
+        -- Studded display block in the item's colour on a darker step (the plain white box predated
+        -- the stud art direction).
+        local tSides = { Enum.NormalId.Top, Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }
+        Studs(oBase, tSides, cColor:Lerp(Color3.new(1, 1, 1), 0.35), false)
+        local oStep = Part({ Name = "Step", Size = Vector3.new(12, 1, 12), Position = vPos + Vector3.new(0, 0.5, 0), Parent = oModel })
+        Studs(oStep, tSides, cColor:Lerp(Color3.new(0, 0, 0), 0.35), false)
         oModel.PrimaryPart = oBase
         -- Display item (Blender): slingshots share one model recoloured per tier; each bait has its own model.
         local sAsset = if sKind == "Bait" then "Bait_" .. tItem.Id else "SlingshotItem"
         local tTint = if sKind == "Slingshot" then { Wood = cColor } else nil
-        local oItem = PlaceProp(sAsset, CFrame.new(vPos + Vector3.new(0, 4.5, 0)), if sKind == "Bait" then 2 else 1.6, function(oTemp)
+        local oItem = PlaceProp(sAsset, CFrame.new(vPos + Vector3.new(0, if sKind == "Bait" then 6.6 else 4.5, 0)), if sKind == "Bait" then 3.4 else 1.6, function(oTemp)
             Part({ Name = "Bait", Shape = if sKind == "Bait" then Enum.PartType.Ball else Enum.PartType.Block, Size = if sKind == "Bait" then Vector3.one * 3.5 else Vector3.new(1.2, 5, 3.5),
                 CFrame = CFrame.new(0, 2, 0), Color = cColor, Parent = oTemp })
         end, tTint)
@@ -638,7 +649,7 @@ local function BuildPedestals()
         oPrompt.Parent = oBase
         local sPrice = if tItem.Price > 0 then Format.Cash(tItem.Price) else "FREE"
         local sStat = if sKind == "Bait" then `{tItem.Luck}x Luck` else `{tItem.Multiplier}x Distance`
-        local oLabel = Label(oBase, `{tItem.Name}\n{sStat}\n{sPrice}`, 20, Color3.new(1, 1, 1), Vector3.new(0, 12, 0))
+        local oLabel = Label(oBase, `{tItem.Name}\n{sStat}\n{sPrice}`, 20, Color3.new(1, 1, 1), Vector3.new(0, 14.5, 0))
         -- Sized in studs (not pixels) so neighbouring pedestal signs never overlap at a distance.
         oLabel.Size = UDim2.fromScale(15, 6.5)
         oLabel.MaxDistance = 90

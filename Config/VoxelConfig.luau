@@ -26,7 +26,22 @@ return {
         Mesa = true, PalmTree = true, Coral = true, Redwood = true, CrystalCluster = true, Cloud = true, GrassClump = true,
         Bones = true, Crystal = true, GeyserVent = true,   -- (Volcano, VolcanoBig, SkyIsland: blocky but no studs; they are scaled huge)
         FenceSegment = true, Signpost = true,
+        -- block-art items (Assets/Blender/scripts/voxel_items.py)
+        LaunchSlingshot = true, SlingshotItem = true, Bait_Berries = true, Bait_Fish = true, Bait_Steak = true,
+        Bait_GoldenEgg = true, Bait_AmberMosquito = true, Bait_MeteorMeat = true, TrainingPad = true,
     } :: { [string]: boolean },
+    -- Role colours for the block-art items: { hex, glows?, transparency? }. Shared by WorldBuilder (shop
+    -- stands, launch slingshot) and LaunchController (the bait you throw). Keep in step with ITEM_COLOURS
+    -- in voxel_items.py.
+    ItemRoles = {
+        BerryRed = { "E0233F" }, BerryDark = { "9C1030" }, Shine = { "FFFFFF" }, Leaf = { "3DCB3A" }, Stem = { "6B4423" },
+        FishBlue = { "2F8FE8" }, FishBelly = { "EAF7FF" }, FishFin = { "FF8A2A" }, Eye = { "FFFFFF" }, Pupil = { "141018" },
+        Meat = { "D8343C" }, Fat = { "FFD9C9" }, Bone = { "F6F1E4" },
+        EggGold = { "FFC531" }, EggShine = { "FFF3A6" }, EggCrack = { "FFFFFF" },
+        Amber = { "FF9A1A", false, 0.35 }, AmberDark = { "D06A06", false, 0.25 }, Bug = { "2A1E18" },
+        Crust = { "3A2A50" }, MeteorGlow = { "B05CFF", true },
+        WoodDark = { "8A5528" },
+    } :: { [string]: { any } },
     Critters = { Mammoth = true, SabreTooth = true, SeaTurtle = true, Dragonfly = true } :: { [string]: boolean },
 
     Species = {

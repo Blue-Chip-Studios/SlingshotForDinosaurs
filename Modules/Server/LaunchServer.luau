@@ -263,7 +263,7 @@ local function Plan(oPlayer: Player, tPayload): { [string]: any }
     end)
 
     -- Light broadcast so other clients can draw this launch's arc locally.
-    oFlightBroadcast:FireAllClients({ UserId = oPlayer.UserId, Origin = vOrigin, Landing = vLanding, Duration = nDuration })
+    oFlightBroadcast:FireAllClients({ UserId = oPlayer.UserId, Origin = vOrigin, Landing = vLanding, Duration = nDuration, BaitId = PlayerDataServer:Get(oPlayer, "Bait") })
 
     return {
         Ok = true,
@@ -275,6 +275,7 @@ local function Plan(oPlayer: Player, tPayload): { [string]: any }
         Windows = tFlight.Windows,
         Tutorial = tFlight.Tutorial,
         BaitColor = FindShopItem(ShopConfig.Bait, PlayerDataServer:Get(oPlayer, "Bait")).Color,
+        BaitId = PlayerDataServer:Get(oPlayer, "Bait"),
     }
 end
 

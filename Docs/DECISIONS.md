@@ -318,3 +318,11 @@ Icon 74675467558125; previews Launch 115784782951290, Cosmic 131364795349559, Co
 
 ## 107. Collect thumbnail re-posed (2026-12-02)
 User: the dinos were in weird positions doing silly things (T-Rex staring down at the camera with a foreshortened box head, Triceratops face lost in its frill, silhouettes overlapping so dinos looked like they were riding each other). Now two clear rows, every figure three-quarter facing the centre on its own pedestal, silhouettes on grey Common pedestals at the ends with the "?" above them. Live as preview 3: 111482075219218.
+
+## 108. Block-art bait, slingshot, shop plinths and training pads (2026-12-02)
+The thrown food, giant slingshot, shop stands and training pads were still the smooth pre-stud art.
+- `voxel_items.py`: six baits built as chunky stud-voxel models with one bold silhouette each (red berry cluster with leaves, blue fish with a forked orange tail, meat-on-the-bone steak, speckled golden egg, see-through amber with a pixel mosquito, dark meteor drumstick with glowing purple veins), a block launch slingshot (TipL/TipR/PouchMark kept so the band rig still works) and the hand slingshot for the shop. Training pad voxelised from the old prop. 494-1678 tris each.
+- Colours live in `VoxelConfig.ItemRoles` (shared by WorldBuilder and LaunchController).
+- The bait you throw is now that model, welded to the flight part and tumbling, 5.5 studs across (the follow-cam sits ~80 studs back; the old 2.2-stud ball was a speck). Other players' launches show their bait too (`BaitId` in the plan and broadcast).
+- Shop stands: studded blocks in the item's colour on a darker step; baits 3.4x and sat on the block, signs raised.
+- Sculpt priority (`SCULPT_RANK`) lets thin parts (bands, bug, fins) claim voxels before the big masses.
