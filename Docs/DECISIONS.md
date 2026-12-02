@@ -290,3 +290,14 @@ Significant autonomous (BCDK Recommended) decisions, newest last. Each entry: wh
 
 ## 102. Store icon and thumbnails v3 uploaded (2026-12-02)
 Icon 94551215647014; previews in order Launch 87429843474167, Cosmic 92934601082766, Collect 91373267878629, Mutations 93489074912602, Pets 120323949714318 (group-owned Open Use images). Set on place 112349951625680 with `Assets/Blender/scripts/set_place_media.sh` (Assets API `updateMask=icon|previews`). Launch first because it shows the core loop; Collect third as the strongest "lots to get" image.
+
+## 103. Dino faces, avatars and thumbnails v4 (2026-12-02)
+User feedback: some thumbnails were unclear, the dinos looked silly and the avatars weren't good enough.
+- **Eyes** (`voxel_toys.eyes`): snapped to whole grid blocks (`cells()`): 2x2, pupil column at the front, so dinos look forward. Hunters get a dark brow that sticks out one block and slants over the eye; friendly species get one lash block. The old big white panel + pupil + shine quantised into an L-shaped pupil, which was the "derp" look.
+- **Mouths**: upper teeth only, one block apart, over a dark maroon mouth (7A1C30, also in `DinoModels`). Two touching rows of teeth on a pink band read as a checkerboard / lipstick.
+- **Hunter skulls** narrower (hw 1.25H vs 1.55H; snout and jaw scale with it) and the T-Rex head smaller (0.95) with a longer snout: no more cube heads.
+- **Mesher**: faces between different moving parts (Head / Jaw / Tail / legs vs body) are no longer culled, so an opening jaw or turning head shows a closed surface instead of a hole. About 690 tris average, unchanged budget.
+- **Portraits** now three-quarter front so the face and horns read on Index cards.
+- **Avatars** (`avatars.py`): jointed R15-style players (elbows and knees), rounded classic heads, glossy eyes and brows with expressions, outfits (two-tone tee, hoodie, open jacket, explorer vest), hair styles, caps, headphones, backpack. Elbows bend in the body plane so raised forearms don't poke at the camera.
+- **Thumbnails v4** (`thumbs_v4.py`): one clear idea each; no subject cut off or covered by text; Mutations cut to three labelled dinos (GOLDEN / COSMIC / FROST); Launch shows the bait reaching the T-Rex; roaring open jaw on the icon.
+All 30 models and portraits re-uploaded (AssetConfig Dinos + Images).

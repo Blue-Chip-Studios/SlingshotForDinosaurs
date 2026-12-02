@@ -211,6 +211,11 @@ def _build_mesh(name, grid, origin, cell, scene=None, joints=None):
     else:
         coll = bpy.data.collections.new(cname)
         sc.collection.children.link(coll)
+    def part(rg):
+        # the rigid piece a voxel moves with in game: Head / Jaw / Tail group, a leg, or the body
+        r, g = rg
+        return g or (r if r.startswith("Leg") else "")
+
     out = {}
     for reg, keys in by.items():
         bm = bmesh.new()
@@ -220,7 +225,9 @@ def _build_mesh(name, grid, origin, cell, scene=None, joints=None):
             slices = {}
             for key in keys:
                 nb = (key[0] + d[0], key[1] + d[1], key[2] + d[2])
-                if nb in grid:
+                # Cull a face only against a voxel of the same moving part. Faces between parts stay,
+                # so an opening jaw, turning head or swinging leg shows a closed surface, not a hole.
+                if nb in grid and part(grid[nb]) == part(grid[key]):
                     continue
                 slices.setdefault(key[axis], set()).add((key[a0], key[a1]))
             for s, mask in slices.items():

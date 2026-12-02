@@ -53,8 +53,9 @@ def canyon(sc, floor=("5ED43C", "4CC232"), dirt="B8783F", grass="5ED43C", half=2
             y += seg
 
 
-def toy(sc, name, loc, rot_z=0.0, height=6.0, mutation=None, tag=""):
-    """Places a built toy dino (VX_<name>) at a given height (studs) with optional mutation look."""
+def toy(sc, name, loc, rot_z=0.0, height=6.0, mutation=None, tag="", jaw=0.0):
+    """Places a built toy dino (VX_<name>) at a given height (studs) with optional mutation look.
+    jaw: degrees to open the mouth (a roar), pivoting the Jaw parts on the model's Joint_Jaw marker."""
     if bpy.data.collections.get("VX_" + name) is None:
         win = bpy.context.window.scene
         bpy.context.window.scene = bpy.data.scenes[ASSET_SCENE]
@@ -76,6 +77,15 @@ def toy(sc, name, loc, rot_z=0.0, height=6.0, mutation=None, tag=""):
             if d.name.split(".")[0].startswith("Accent"):
                 d.data.materials.clear()
                 d.data.materials.append(stud_material("TH3_Magma", srgb("FF5A1A"), emit=6))
+    if jaw:
+        jm = [o for o in bpy.data.collections["VX_" + name].objects if o.name.startswith("Joint_Jaw")]
+        if jm:
+            vs = jm[0].data.vertices
+            piv = sum((v.co for v in vs), Vector()) / len(vs)
+            R = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(jaw), 4, "X") @ Matrix.Translation(-piv)
+            for d in objs:
+                if "_Jaw" in d.name:
+                    d.matrix_world = R @ d.matrix_world
     k = height / max(size.z, 0.1)
     M = Matrix.Translation(Vector(loc)) @ Matrix.Rotation(math.radians(rot_z), 4, "Z") @ Matrix.Scale(k, 4)
     for d in objs:

@@ -29,17 +29,37 @@ def add(a, b):
     return tuple(a[i] + b[i] for i in range(3))
 
 
+def cells(region, ix, iy, iz, group="", mirror=True):
+    """A box covering exact grid cells (inclusive index ranges). The sculpt grid is world-aligned
+    (voxel centres at (k + 0.5) * cell), so faces built this way land on whole blocks: no half-covered
+    eyes that quantise into odd shapes."""
+    C = TOY_CELL
+    c = tuple((a + b + 1) * 0.5 * C for a, b in (ix, iy, iz))
+    h = tuple((b - a + 1) * 0.5 * C - 0.03 for a, b in (ix, iy, iz))
+    return S("box", region, c, h, 0.0, group=group, mirror=mirror)
+
+
 def eyes(sh, c, size=1.0, angry=True, x_out=None):
-    """Big toy eyes on both sides of a head box. c = (x of the head side, y, z) for the right eye."""
+    """Block-art eyes flush on both sides of the head. c = (x of the head side, y, z) of the right eye.
+
+    2x2 blocks: front column black (the dino looks forward), back column white, so it reads as an eye
+    at any size. Hunters get a dark brow that sticks out one block and slants down over the front of
+    the eye (determined, not dopey); friendly species get one lash block over the back.
+    The old eye was a big white panel with a pupil + shine that quantised into an L: the 'derp' look."""
+    C = TOY_CELL
     x, y, z = c
-    s = size
-    sh += [bx("EyeWhite", (x, y, z), (0.2, 0.58 * s, 0.6 * s), mirror=True, group=G),
-           bx("Pupil", (x + 0.12, y - 0.2 * s, z - 0.1 * s), (0.18, 0.34 * s, 0.4 * s), mirror=True, group=G),
-           bx("Shine", (x + 0.2, y - 0.36 * s, z + 0.16 * s), (0.16, 0.16, 0.16), mirror=True, group=G)]
+    ix = int(math.floor(x / C - 0.5))          # outermost block layer of the head side
+    iy = int(math.floor(y / C))                # back column of the eye
+    iz = int(math.floor(z / C))                # lower row of the eye
+    big = size >= 1.15
+    top = iz + (2 if big else 1)
+    sh += [cells("EyeWhite", (ix, ix), (iy, iy), (iz, top), G),
+           cells("Pupil", (ix, ix), (iy - 1, iy - 1), (iz, top), G)]
     if angry:
-        sh.append(bx("Accent", (x, y + 0.05, z + 0.72 * s), (0.22, 0.72 * s, 0.14), mirror=True, group=G))
-    else:  # friendly: a small lash/brow block high and to the back
-        sh.append(bx("Accent", (x, y + 0.3 * s, z + 0.72 * s), (0.2, 0.4 * s, 0.12), mirror=True, group=G))
+        sh += [cells("Accent", (ix, ix + 1), (iy - 1, iy + 1), (top + 1, top + 1), G),
+               cells("Accent", (ix + 1, ix + 1), (iy - 2, iy - 1), (top, top), G)]
+    else:
+        sh.append(cells("Accent", (ix, ix + 1), (iy, iy), (top + 1, top + 1), G))
 
 
 def marks(sh, kind, body_c, body_h, group=""):
@@ -72,8 +92,10 @@ def toy_biped(head=1.0, snout=1.0, hunter=True, mouth="teeth", body=1.0, w=1.0, 
     if neck > 0:
         sh.append(bx(B, (0, -1.9 * body, 5.4 + neck * 1.1), (0.85, 0.75, 0.9 + neck * 0.9), 0.25))
     A = (0, -2.5 * body - 0.2 * neck, 5.8 + neck * 2.0)        # head centre
-    hw, hl, hh = 1.55 * H, 1.5 * H, 1.35 * H
+    # Hunters get a narrower, longer skull: a head as wide as it is long read as a cube with a face.
+    hw, hl, hh = (1.25 if hunter else 1.55) * H, 1.5 * H, 1.35 * H
     sh.append(bx(B, A, (hw, hl, hh), 0.35, group=G))
+    f = hw / (1.55 * H)                                        # snout and jaw narrow with the skull
     sy = A[1] - hl - 0.85 * snout * H                          # snout centre y
     snz = A[2] - 0.25 * H
     if mouth == "bill":
@@ -83,24 +105,28 @@ def toy_biped(head=1.0, snout=1.0, hunter=True, mouth="teeth", body=1.0, w=1.0, 
         sh += [bx(B, (0, sy + 0.2 * H, snz), (1.05 * H, 0.75 * snout * H, 0.85 * H), 0.3, group=G),
                bx("Accent", (0, sy - 0.65 * snout * H, snz - 0.2 * H), (0.6 * H, 0.45 * snout * H, 0.5 * H), 0.12, group=G)]
     else:
-        sh.append(bx(B, (0, sy, snz), (1.3 * H, 0.9 * snout * H, 0.95 * H), 0.3, group=G))
-        sh.append(bx("Accent", (0.75 * H, sy - 0.7 * snout * H, snz + 0.55 * H), (0.18, 0.18, 0.15), mirror=True, group=G))   # nostrils
+        sh.append(bx(B, (0, sy, snz), (1.3 * f * H, 0.9 * snout * H, 0.95 * H), 0.3, group=G))
+        sh.append(bx("Accent", (0.75 * f * H, sy - 0.7 * snout * H, snz + 0.55 * H), (0.18, 0.18, 0.15), mirror=True, group=G))   # nostrils
     eyes(sh, (hw, A[1] - 0.45 * H, A[2] + 0.3 * H), size=H, angry=hunter)
     joints = {"Head": nb, "Jaw": (0, A[1] - 0.4 * H, A[2] - hh * 0.9), "Tail": (0, bc[1] + bh[1], bc[2])}
     # mouth + jaw
     jy = sy + 0.15
     if mouth == "teeth":
-        sh.append(bx("Mouth", (0, jy, A[2] - 1.5 * H), (1.0 * H, 1.05 * snout * H, 0.3 * H), group=G))
-        n = 4 if snout <= 1.2 else 6
-        for i in range(n):
-            y = A[1] - 0.6 * H - i * (1.9 * snout * H / n)
-            sh.append(bx("EyeWhite", (0.9 * H, y, A[2] - 1.42 * H), (0.17, 0.17, 0.3), mirror=True, group=G))
-        sh += [bx(B, (0, jy, A[2] - 2.2 * H), (1.2 * H, 1.15 * snout * H, 0.38 * H), 0.15, group=J),
-               bx("Belly", (0, jy, A[2] - 2.45 * H), (1.0 * H, 1.0 * snout * H, 0.2), paint=True, group=J),
-               bx("Mouth", (0, jy + 0.2, A[2] - 1.85 * H), (0.8 * H, 0.8 * snout * H, 0.22), group=J)]
-        for i in range(max(3, n - 1)):
-            y = A[1] - 0.8 * H - i * (1.8 * snout * H / n)
-            sh.append(bx("EyeWhite", (0.8 * H, y, A[2] - 1.82 * H), (0.17, 0.17, 0.25), mirror=True, group=J))
+        sh.append(bx("Mouth", (0, jy, A[2] - 1.5 * H), (1.0 * f * H, 1.05 * snout * H, 0.3 * H), group=G))
+        # Upper teeth only: single white blocks hanging into the dark mouth, one block apart, along the
+        # side of the snout and across the front. Two touching rows read as a checkerboard.
+        C = TOY_CELL
+        mz = int(math.floor((A[2] - 1.5 * H) / C))          # mouth row
+        y_front = A[1] - hl - 1.7 * snout * H
+        ixs = int(math.floor(1.0 * f * H / C - 0.5))
+        iy = int(math.floor((A[1] - 0.2 * H) / C))
+        while iy * C > y_front + 0.2:
+            sh.append(cells("EyeWhite", (ixs, ixs), (iy, iy), (mz, mz), G))
+            iy -= 2
+        sh.append(cells("EyeWhite", (1, 1), (iy + 1, iy + 1), (mz, mz), G))   # front fangs
+        sh += [bx(B, (0, jy, A[2] - 2.2 * H), (1.2 * f * H, 1.15 * snout * H, 0.38 * H), 0.15, group=J),
+               bx("Belly", (0, jy, A[2] - 2.45 * H), (1.0 * f * H, 1.0 * snout * H, 0.2), paint=True, group=J),
+               bx("Mouth", (0, jy + 0.2, A[2] - 1.85 * H), (0.8 * f * H, 0.8 * snout * H, 0.22), group=J)]
     else:
         # closed friendly mouth: a jaw plate and a smile line
         sh.append(bx(B, (0, sy + 0.1, snz - 0.95 * H), (1.05 * H, 0.95 * snout * H, 0.3 * H), 0.12, group=J))
@@ -387,7 +413,7 @@ TOY_R = {
     "Amargasaurus": (toy_quad, dict(kind="sauro", neck="long", head=1.2, body=0.95, w=0.95, tail=1.2, feats=("neck_spines",))),
     "Carnotaurus": (toy_biped, dict(head=1.05, snout=0.85, hunter=True, body=1.0, w=0.95, tail=1.1, arms="tiny", feats=("bull_horns",), mk="spots")),
     "Giganotosaurus": (toy_biped, dict(head=1.05, snout=1.25, hunter=True, body=1.1, w=1.05, tail=1.15, arms="normal", feats=("spikes", "brow_horns"), mk="stripes")),
-    "TRex": (toy_biped, dict(head=1.1, snout=1.0, hunter=True, body=1.05, w=1.05, tail=1.05, arms="tiny", feats=(), mk="stripes")),
+    "TRex": (toy_biped, dict(head=0.95, snout=1.25, hunter=True, body=1.05, w=1.05, tail=1.05, arms="tiny", feats=(), mk="stripes")),
     "Pteranodon": (toy_ptero, dict(span=1.0, crest=1.2, neck=0.0, beak=1.0)),
     "Archaeopteryx": (toy_biped, dict(head=0.95, snout=0.75, hunter=False, mouth="beak", body=0.85, w=0.8, tail=1.3, arms="wings", legs=0.8, feats=("tuft", "tail_fan", "feathers"), mk=None, tail_up=0.3)),
     "Quetzalcoatlus": (toy_ptero, dict(span=1.35, crest=0.7, neck=1.3, beak=1.3)),

@@ -243,7 +243,7 @@ function DinoModels.Build(tDino: { Species: string, Size: string, Mutation: stri
             EyeWhite = Color3.new(1, 1, 1),
             Pupil = Theme.Ink,
             Blush = Color3.fromHex("FF9DB4"),
-            Mouth = Color3.fromHex("D63A55"),
+            Mouth = Color3.fromHex("7A1C30"), -- dark open mouth behind white teeth
             Shine = Color3.new(1, 1, 1), -- eye highlight block on the voxel dinos
         }
         if tVoxel then

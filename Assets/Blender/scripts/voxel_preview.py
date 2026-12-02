@@ -16,7 +16,7 @@ def place_voxel(sc, name, loc, rot_z=0.0, scale=1.0, colours=None, emit=0.0, met
     tc = colours or THUMB_COLOURS.get(name) or (SPECIES.get(name) or CRITTERS.get(name))
     if isinstance(tc, dict):
         tc = (tc["body"], tc["belly"], tc["accent"])
-    cols = dict(VX_COLOURS, Body=tc[0], Belly=tc[1], Accent=tc[2], Mouth="C2304A")
+    cols = dict(VX_COLOURS, Body=tc[0], Belly=tc[1], Accent=tc[2], Mouth="7A1C30")
     cols.update(VX_PALETTE.get(name, {}) if not colours else {})
     objs = []
     for o in src.objects:
@@ -95,7 +95,7 @@ def preview_sculpt(names, path, cam=None):
 
 exec(open(r"C:/Users/santa/SlingshotForDinosaurs/Assets/Blender/scripts/voxel_species.py").read())
 for _n, (_b, _l, _a) in PAL.items():
-    VX_PALETTE[_n] = {"Body": _b, "Belly": _l, "Accent": _a, "EyeWhite": "FFFFFF", "Pupil": "1A1220", "Mouth": "D63A55"}
+    VX_PALETTE[_n] = {"Body": _b, "Belly": _l, "Accent": _a, "EyeWhite": "FFFFFF", "Pupil": "1A1220", "Mouth": "7A1C30"}
 
 
 def lineup(names, path, cols=3, spacing=16.0, cam_dist=None):
@@ -179,8 +179,9 @@ def voxel_portrait(name, path, size=512):
     from bpy_extras.object_utils import world_to_camera_view
     floor = box(sc, "ShadowFloor", (lo.x - span, lo.y - span, -0.02), (hi.x + span, hi.y + span, 0.0), mat("VXP_Floor", (1, 1, 1)))
     floor.is_shadow_catcher = True
-    # Side-on 3/4 view from the left (head to the left, like the old cards), fitted to the real model.
-    d = Vector((-0.55, -0.85, 0.75) if name in ("Pteranodon", "Quetzalcoatlus") else (-1.0, -0.42, 0.28)).normalized()   # flyers from the front, above: shows the wingspan
+    # Three-quarter front view: the face, eyes and horns all read on the card (side-on hid the
+    # Triceratops face behind its frill). Fitted to the real model.
+    d = Vector((-0.55, -0.85, 0.75) if name in ("Pteranodon", "Quetzalcoatlus") else (-0.85, -0.8, 0.36)).normalized()   # flyers from the front, above: shows the wingspan
     cam = camera(sc, c + d * span * 0.4, c, lens=50)
     from bpy_extras.object_utils import world_to_camera_view
     for _ in range(80):
