@@ -30,7 +30,7 @@ return {
     Critters = { Mammoth = true, SabreTooth = true, SeaTurtle = true, Dragonfly = true } :: { [string]: boolean },
 
     Species = {
-        Compy = { Body = c("7BD848"), Belly = c("EEF9C8"), Accent = c("2E8B2E") },
+        Compy = { Body = c("F7D44A"), Belly = c("FFF6D0"), Accent = c("E0722A") }, -- yellow: green vanished on the jungle floor
         Velociraptor = { Body = c("E2853A"), Belly = c("FBE6C2"), Accent = c("6E3410") },
         Parasaurolophus = { Body = c("3FB8B0"), Belly = c("EAF7EE"), Accent = c("E8542F") },
         Dilophosaurus = { Body = c("A9C93E"), Belly = c("F5F1C4"), Accent = c("E64A8B") },

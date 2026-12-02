@@ -477,7 +477,7 @@ R = {
 
 # Strong, game-readable colour schemes (Body, Belly, Accent). Each area's trio contrasts.
 PAL = {
-    "Compy": ("7BD848", "EEF9C8", "2E8B2E"), "Velociraptor": ("E2853A", "FBE6C2", "6E3410"), "Parasaurolophus": ("3FB8B0", "EAF7EE", "E8542F"),
+    "Compy": ("F7D44A", "FFF6D0", "E0722A"), "Velociraptor": ("E2853A", "FBE6C2", "6E3410"), "Parasaurolophus": ("3FB8B0", "EAF7EE", "E8542F"),
     "Dilophosaurus": ("A9C93E", "F5F1C4", "E64A8B"), "Baryonyx": ("4E8F6A", "E8E3C4", "214A32"), "Spinosaurus": ("3F7FA0", "DDEBE3", "F0A030"),
     "Pachycephalosaurus": ("B87A48", "F2DCBF", "5C3A22"), "Ankylosaurus": ("9A8058", "E2D4B2", "4E3E2C"), "Triceratops": ("5E8FD0", "E6EEF8", "F5C542"),
     "Protoceratops": ("E0A060", "F9E8CE", "8C4A2F"), "Gallimimus": ("F0C24E", "FFF6D8", "C0611C"), "Stegosaurus": ("7FB04E", "EDF3D2", "E8633A"),

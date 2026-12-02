@@ -277,3 +277,13 @@ Significant autonomous (BCDK Recommended) decisions, newest last. Each entry: wh
     - **Problem:** next to the category leaders, our voxel dinos are still "off". They have realistic anatomy (small heads, long thin tails), curved surfaces that become lumpy staircases, and blocks small relative to the body.
     - **Prototype:** toy-proportion versions in voxel_species.py (chibi_trex, chibi_trike) are built from flat boxes, with the head about 40% of the height, a short body, stubby legs, huge eyes and blocks about 1/10 of the height. They read instantly, look like collectible toys, and are about 650 triangles instead of 3.5k.
     - **Next:** converting all 30 waits on the developer's go-ahead.
+101. **Toy-style dinos (developer approved).** All 30 are rebuilt in toy proportions from flat boxes (Assets/Blender/scripts/voxel_toys.py: toy_biped, toy_quad, toy_ptero) with big blocks (cell 0.34). They read instantly and look like collectibles, at about 680 triangles each (about a fifth of the previous models).
+    - **Iterated with a self-review each round:**
+      - **Disappearing features:** anything thinner than a block vanished (claws, teeth, crests), so every feature is now at least one block thick.
+      - **Hats:** a generic head cap read as a hat on every dino and was removed. The Allosaurus brow horns are pale angled horns and the Pachycephalosaurus dome is pale bone, because dark blocks on top read as hats.
+      - **Tails:** long thin stepped tails read as sticks; tails are now short and chunky.
+      - **Signature features bigger:** the Spinosaurus sail is about 6.5 units tall, Stegosaurus plates are taller and there are nine of them, Carnotaurus has big white bull horns, and Therizinosaurus has big scythe claws.
+      - **Pterosaur wings:** broad, stepped membranes raised in a V so they don't disappear edge-on.
+      - **Sauropods:** thicker necks and bigger heads.
+      - **Compy:** recoloured yellow and orange. As the first catch it must not blend into the green jungle.
+    - **Known heavy look:** on Magma Ankylosauruses the whole armour shell glows (it is all marking).

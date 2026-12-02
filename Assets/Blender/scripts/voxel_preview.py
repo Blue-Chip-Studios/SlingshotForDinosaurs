@@ -204,3 +204,39 @@ def voxel_portrait(name, path, size=512):
     render(sc, path)
     bpy.context.window.scene = bpy.data.scenes[ASSET_SCENE]
     return path
+
+
+exec(open(r"C:/Users/santa/SlingshotForDinosaurs/Assets/Blender/scripts/voxel_toys.py").read())
+
+
+def toy_sheet(names, path, cols=5, cam=None, build=True):
+    """Build toy dinos and render them in a grid at real relative sizes (normalised to a common height)."""
+    bpy.context.window.scene = bpy.data.scenes[ASSET_SCENE]
+    if build:
+        for n in names:
+            bpy.context.window.scene = bpy.data.scenes[ASSET_SCENE]
+            build_toy(n)
+    sc = new_scene("VX_Sheet", 2000, 1000, samples=40)
+    sky(sc, top="2F8CFF", mid="7CC4FF", horizon="D8F1FF", strength=1.3)
+    g = box(sc, "Ground", (-200, -60, -1), (200, 200, 0), world_stud_material("VX_Grass", srgb("4CD13A"), srgb("3BBF2C"), tile=0.5, checker=2.0))
+    g.visible_diffuse = False
+    sp = 14.0
+    rows = (len(names) + cols - 1) // cols
+    for i, n in enumerate(names):
+        r, c = i // cols, i % cols
+        x = (c - (cols - 1) / 2) * sp
+        y = r * 13.0
+        objs, size = place_voxel(sc, n, (x, y, 0), rot_z=-38, colours=PAL.get(n))
+        k = 9.0 / max(size.x, size.y, size.z * 1.4)
+        for d in objs:
+            d.matrix_world = Matrix.Translation((x, y, 0)) @ Matrix.Scale(k, 4) @ Matrix.Translation((-x, -y, 0)) @ d.matrix_world
+    sun = bpy.data.lights.new("Sun", "SUN")
+    sun.energy = 4.0
+    sun.angle = 0.2
+    so = link(sc, bpy.data.objects.new("Sun", sun))
+    so.rotation_euler = (0.85, 0.15, -0.7)
+    c = cam or ((0, -34 - rows * 6, 18 + rows * 4), (0, rows * 5.5, 2.5), 34)
+    camera(sc, c[0], c[1], lens=c[2])
+    render(sc, path)
+    bpy.context.window.scene = bpy.data.scenes[ASSET_SCENE]
+    return path
