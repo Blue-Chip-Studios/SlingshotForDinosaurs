@@ -242,3 +242,20 @@ Significant autonomous (BCDK Recommended) decisions, newest last. Each entry: wh
     - **Shop:** it sits second in the Passes window, which now fits six cards. It has a gift product like every other pass.
     - **Icon:** a Blender winged sneaker with speed streaks (icons.py Speed).
     - **IDs:** pass 2093749386, gift product 3735272732.
+96. **New art direction: stud-voxel (requested by the developer).** Next to the category leaders, our smooth plush dinos and low-poly terrain looked flat and off-genre. Everything is now built from studded blocks.
+    - **Dinos (Assets/Blender/scripts/voxel_species.py):** all 30 are sculpted from body plans (biped, ceratopsian, stegosaur, ankylosaur, sauropod, pterosaur) with real anatomy, rather than auto-converted from the plush models; auto-converting broke horns and plates.
+      - **Signature features exaggerated** so each species reads from the rim and in a tiny Index card: frills and horns, narrow plates and thagomizer, sails, crests, long necks.
+      - **Faces:** big eyes with a brow line; hunters show teeth, plant-eaters get bills and beaks.
+      - **Colours:** strong three-colour schemes (VoxelConfig.Species).
+      - **Mesh:** greedy-meshed to 3–7k triangles each (a naive mesh was ~20k). Head, jaw and tail stay separate with joints, so the existing idle, walk and roar animations work unchanged.
+    - **Studs:** one tiling stud tile as a SurfaceAppearance in Overlay mode (Assets/VoxelKit), so the part colour shows through.
+      - Its transparent pixels are black and its shading darkens only. Roblox mipmaps without weighting by alpha, so white transparent pixels turned every distant model hazy white.
+    - **Environment (WorldBuilder):**
+      - checker-stud floors per area (the squares help judge distance and the landing spot);
+      - stepped studded terraces with grass ledges and drips for the canyon walls;
+      - a studded rim plateau and cliff face with a ledge step;
+      - studded plot floors, fences, rails and gate pillars with glowing caps;
+      - all 22 world props re-made as blocks; the Badlands mesas were removed (they dwarfed the terraces).
+    - **Area animals:** mammoth, sabre-tooth, turtle and dragonfly re-made as blocks.
+    - **Portraits:** 30 new Index and reveal portraits.
+    - **Mutations:** readable on blocks. Golden is reflective gold that keeps its studs. On Magma, Toxic and Cosmic only the markings glow (neon drops the stud overlay). Auras are about half as dense, because a park of mutants was one glowing blur.

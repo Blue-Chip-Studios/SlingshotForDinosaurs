@@ -48,7 +48,10 @@ oRayParams.FilterType = Enum.RaycastFilterType.Include
 
 -- Ground under (x, z): height and whether it's water.
 local function Ground(nX: number, nZ: number): (number, boolean)
-    oRayParams.FilterDescendantsInstances = { Workspace.Terrain }
+    -- The canyon floor is studded parts (World.Canyon.Floors); the Coral Coast lagoon is terrain water.
+    local oWorld = Workspace:FindFirstChild("World")
+    local oCanyon = oWorld and oWorld:FindFirstChild("Canyon")
+    oRayParams.FilterDescendantsInstances = { Workspace.Terrain, oCanyon and oCanyon:FindFirstChild("Floors") }
     local r = Workspace:Raycast(Vector3.new(nX, CanyonMath.RimY + 40, nZ), Vector3.new(0, -CanyonMath.RimY - 80, 0), oRayParams)
     if not r then return CanyonMath.FloorY, false end
     return r.Position.Y, r.Material == Enum.Material.Water
@@ -62,7 +65,9 @@ local function Blocked(nX: number, nZ: number): boolean
     local oCanyon = oWorld and oWorld:FindFirstChild("Canyon")
     if not oCanyon then return false end
     oPropParams.FilterDescendantsInstances = { oCanyon }
-    return Workspace:Raycast(Vector3.new(nX, CanyonMath.RimY, nZ), Vector3.new(0, -CanyonMath.RimY - 20, 0), oPropParams) ~= nil
+    local r = Workspace:Raycast(Vector3.new(nX, CanyonMath.RimY, nZ), Vector3.new(0, -CanyonMath.RimY - 20, 0), oPropParams)
+    local oFloors = oCanyon:FindFirstChild("Floors")
+    return r ~= nil and not (oFloors and r.Instance:IsDescendantOf(oFloors))
 end
 
 local function RandomPoint(tArea: Area, t: Animal): Vector3

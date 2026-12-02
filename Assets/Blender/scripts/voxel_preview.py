@@ -8,7 +8,7 @@ exec(open(os.path.join(r"C:\Users\santa\SlingshotForDinosaurs\Assets\Blender\scr
 exec(open(os.path.join(r"C:\Users\santa\SlingshotForDinosaurs\Assets\Blender\scripts", "voxel_kit.py")).read())
 exec(open(r"C:/Users/santa/SlingshotForDinosaurs/Assets/Blender/scripts/voxel_sculpt.py").read())
 
-VX_COLOURS = {"EyeWhite": "FFFFFF", "Pupil": "141018", "Blush": "FF8FB0"}
+VX_COLOURS = {"EyeWhite": "FFFFFF", "Pupil": "141018", "Blush": "FF8FB0", "WingL": "DDF6FF", "WingR": "DDF6FF"}
 
 
 def place_voxel(sc, name, loc, rot_z=0.0, scale=1.0, colours=None, emit=0.0, metal=0.0):
@@ -90,4 +90,117 @@ def preview_sculpt(names, path, cam=None):
     camera(sc, c[0], c[1], lens=c[2])
     render(sc, path)
     bpy.context.window.scene = win
+    return path
+
+
+exec(open(r"C:/Users/santa/SlingshotForDinosaurs/Assets/Blender/scripts/voxel_species.py").read())
+for _n, (_b, _l, _a) in PAL.items():
+    VX_PALETTE[_n] = {"Body": _b, "Belly": _l, "Accent": _a, "EyeWhite": "FFFFFF", "Pupil": "1A1220", "Mouth": "D63A55"}
+
+
+def lineup(names, path, cols=3, spacing=16.0, cam_dist=None):
+    """Sculpts the species and renders them in a grid, each turned 3/4 to camera."""
+    win = bpy.data.scenes[ASSET_SCENE]
+    bpy.context.window.scene = win
+    for n in names:
+        build_species(n)
+    sc = new_scene("VX_Lineup", 1800, 1000, samples=48)
+    sky(sc, top="2F8CFF", mid="7CC4FF", horizon="D8F1FF", strength=1.3)
+    g = box(sc, "Ground", (-200, -60, -1), (200, 200, 0), world_stud_material("VX_Grass", srgb("4CD13A"), srgb("3BBF2C"), tile=0.5, checker=2.0))
+    g.visible_diffuse = False
+    rows = (len(names) + cols - 1) // cols
+    for i, n in enumerate(names):
+        r, c = i // cols, i % cols
+        x = (c - (cols - 1) / 2) * spacing
+        y = r * spacing * 0.9
+        objs, size = place_voxel(sc, n, (x, y, 0), rot_z=-40)
+        # normalise: fit each into a ~10 unit box so the lineup is readable
+        k = 10.0 / max(size.x, size.y, size.z)
+        for d in objs:
+            d.matrix_world = Matrix.Translation((x, y, 0)) @ Matrix.Scale(k, 4) @ Matrix.Translation((-x, -y, 0)) @ d.matrix_world
+    sun = bpy.data.lights.new("Sun", "SUN")
+    sun.energy = 4.0
+    sun.angle = 0.2
+    so = link(sc, bpy.data.objects.new("Sun", sun))
+    so.rotation_euler = (0.85, 0.15, -0.7)
+    d = cam_dist or (22 + rows * 12)
+    camera(sc, (0, -d, d * 0.55), (0, rows * spacing * 0.35, 4), lens=35)
+    render(sc, path)
+    bpy.context.window.scene = win
+    return path
+
+
+def sheet_existing(names, path, cols=5):
+    """Lineup of already-sculpted VX_ collections (no rebuild), close camera."""
+    sc = new_scene("VX_Sheet", 2000, 900, samples=40)
+    sky(sc, top="2F8CFF", mid="7CC4FF", horizon="D8F1FF", strength=1.3)
+    g = box(sc, "Ground", (-200, -60, -1), (200, 200, 0), world_stud_material("VX_Grass", srgb("4CD13A"), srgb("3BBF2C"), tile=0.5, checker=2.0))
+    g.visible_diffuse = False
+    sp = 13.0
+    for i, n in enumerate(names):
+        r, c = i // cols, i % cols
+        x = (c - (cols - 1) / 2) * sp
+        y = r * 12.0
+        objs, size = place_voxel(sc, n, (x, y, 0), rot_z=-40)
+        k = 9.0 / max(size.x, size.y, size.z * 1.2)
+        for d in objs:
+            d.matrix_world = Matrix.Translation((x, y, 0)) @ Matrix.Scale(k, 4) @ Matrix.Translation((-x, -y, 0)) @ d.matrix_world
+    sun = bpy.data.lights.new("Sun", "SUN")
+    sun.energy = 4.0
+    sun.angle = 0.2
+    so = link(sc, bpy.data.objects.new("Sun", sun))
+    so.rotation_euler = (0.85, 0.15, -0.7)
+    camera(sc, (0, -40, 22), (0, 7, 2.5), lens=36)
+    render(sc, path)
+    bpy.context.window.scene = bpy.data.scenes[ASSET_SCENE]
+    return path
+
+
+def voxel_portrait(name, path, size=512):
+    """Index / reveal-card portrait: the voxel dino 3/4 front, transparent background, soft studio light."""
+    sc = new_scene("VX_Portrait", size, size, samples=48)
+    sc.render.film_transparent = True
+    w = bpy.data.worlds.new("VX_PortraitWorld")
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs[0].default_value = (1, 1, 1, 1)
+    w.node_tree.nodes["Background"].inputs[1].default_value = 0.9
+    sc.world = w
+    objs, sz = place_voxel(sc, name, (0, 0, 0), rot_z=0)
+    pts = [d.matrix_world @ Vector(c) for d in objs for c in d.bound_box if not d.name.startswith("Joint")]
+    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+    c = (lo + hi) / 2
+    span = (hi - lo).length
+    sun = bpy.data.lights.new("Key", "SUN")
+    sun.energy = 3.2
+    sun.angle = 0.3
+    so = link(sc, bpy.data.objects.new("Key", sun))
+    so.rotation_euler = (0.9, 0.1, -0.9)
+    from bpy_extras.object_utils import world_to_camera_view
+    floor = box(sc, "ShadowFloor", (lo.x - span, lo.y - span, -0.02), (hi.x + span, hi.y + span, 0.0), mat("VXP_Floor", (1, 1, 1)))
+    floor.is_shadow_catcher = True
+    # Side-on 3/4 view from the left (head to the left, like the old cards), fitted to the real model.
+    d = Vector((-1.0, -0.42, 0.28)).normalized()
+    cam = camera(sc, c + d * span * 0.4, c, lens=50)
+    from bpy_extras.object_utils import world_to_camera_view
+    for _ in range(80):
+        bpy.context.view_layer.update()
+        uv = [world_to_camera_view(sc, cam, p) for p in pts]
+        x0, x1 = min(u.x for u in uv), max(u.x for u in uv)
+        y0, y1 = min(u.y for u in uv), max(u.y for u in uv)
+        if x0 > 0.05 and x1 < 0.95 and y0 > 0.05 and y1 < 0.95:
+            break
+        cam.location = c + (cam.location - c) * 1.04
+    # centre the framed box
+    bpy.context.view_layer.update()
+    uv = [world_to_camera_view(sc, cam, p) for p in pts]
+    cx = (min(u.x for u in uv) + max(u.x for u in uv)) / 2 - 0.5
+    cy = (min(u.y for u in uv) + max(u.y for u in uv)) / 2 - 0.5
+    dist = (cam.location - c).length
+    wv = 2 * dist * math.tan(cam.data.angle / 2)
+    m = cam.matrix_world.to_3x3()
+    cam.location += m.col[0] * cx * wv + m.col[1] * cy * wv
+    sc.view_settings.view_transform = "Standard"
+    render(sc, path)
+    bpy.context.window.scene = bpy.data.scenes[ASSET_SCENE]
     return path

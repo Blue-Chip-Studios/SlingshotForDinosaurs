@@ -140,27 +140,40 @@ local function ApplyMutation(oModel: Model, sMutation: string)
     for _, o in oModel:GetDescendants() do
         local sR = Region(o)
         if o:IsA("BasePart") and not sR:match("^Eye") and sR ~= "Pupil" and sR ~= "Joint" then
+            local function Glow()
+                -- Neon must show through: the stud overlay would flatten the glow.
+                local oSA = o:FindFirstChildOfClass("SurfaceAppearance")
+                if oSA then oSA:Destroy() end
+            end
+            local bVoxel = o:FindFirstChildOfClass("SurfaceAppearance") ~= nil
             if sMutation == "Golden" then
-                o.Color = o.Color:Lerp(cTint, 0.75)
-                o.Material = Enum.Material.Foil
+                -- Shiny gold; the voxel models keep their studs (Foil's own texture would hide them).
+                o.Color = if sR == "Accent" then Color3.fromHex("C98A12") elseif sR == "Belly" then Color3.fromHex("FFE48A") else Color3.fromHex("FFC531")
+                o.Material = if bVoxel then Enum.Material.SmoothPlastic else Enum.Material.Foil
+                o.Reflectance = if bVoxel then 0.25 else 0
             elseif sMutation == "Frost" then
-                o.Color = o.Color:Lerp(cTint, 0.7)
-                o.Material = Enum.Material.Ice
+                o.Color = if sR == "Accent" then Color3.fromHex("3FA9FF") elseif sR == "Belly" then Color3.fromHex("F2FBFF") else o.Color:Lerp(cTint, 0.8)
+                o.Material = if bVoxel then Enum.Material.SmoothPlastic else Enum.Material.Ice
             elseif sMutation == "Magma" then
-                -- Charred black rock with glowing lava on the belly, stripes, crests and sails.
-                local bGlow = sR == "Accent" or sR == "Belly" or o.Name:match("Stripe") or o.Name:match("Crest") or o.Name:match("Sail") or o.Name:match("Tail2") or o.Name:match("Plates") or o.Name:match("Frill")
+                -- Charred black rock; only the markings glow (on the blocky models a glowing belly
+                -- as well turned the whole park into one orange blur).
+                local bGlow = sR == "Accent" or (not bVoxel and sR == "Belly") or o.Name:match("Stripe") or o.Name:match("Crest") or o.Name:match("Sail") or o.Name:match("Tail2") or o.Name:match("Plates") or o.Name:match("Frill")
                 if bGlow then
                     o.Color = if sR == "Belly" then Color3.fromHex("FF8A1F") else cTint
                     o.Material = Enum.Material.Neon
+                    Glow()
+                elseif sR == "Belly" then
+                    o.Color = Color3.fromHex("5A2A1A")
                 else
-                    o.Color = Color3.fromHex("231A18")
-                    o.Material = Enum.Material.Basalt
+                    o.Color = Color3.fromHex("2A1E1C")
+                    o.Material = if bVoxel then Enum.Material.SmoothPlastic else Enum.Material.Basalt
                 end
             elseif sMutation == "Toxic" then
                 -- Radioactive lime with glowing green markings and a sickly yellow belly.
                 if sR == "Accent" then
                     o.Color = Color3.fromHex("7CFF2E")
                     o.Material = Enum.Material.Neon
+                    Glow()
                 elseif sR == "Belly" then
                     o.Color = Color3.fromHex("E6FF5C")
                 else
@@ -168,12 +181,13 @@ local function ApplyMutation(oModel: Model, sMutation: string)
                 end
             elseif sMutation == "Cosmic" then
                 o.Color = o.Color:Lerp(Color3.fromHex("2A1050"), 0.75)
-                o.Material = Enum.Material.Glass
+                o.Material = if bVoxel then Enum.Material.SmoothPlastic else Enum.Material.Glass
                 o.Reflectance = 0.1
                 if sR == "Accent" then
                     -- Glowing pink markings, like the cosmic aura.
                     o.Color = Color3.fromHex("FF5EDB")
                     o.Material = Enum.Material.Neon
+                    Glow()
                 end
             end
         end
@@ -188,14 +202,14 @@ local function ApplyMutation(oModel: Model, sMutation: string)
     oAura.LightEmission = 1
     oAura.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 0) })
     oAura.Lifetime = NumberRange.new(0.8, 1.4)
-    oAura.Rate = if sMutation == "Cosmic" then 30 else 12
+    oAura.Rate = if sMutation == "Cosmic" then 18 else 6   -- a sparkle, not a cloud: parks hold many mutants
     oAura.Speed = NumberRange.new(1, 3)
     oAura.SpreadAngle = Vector2.new(180, 180)
     oAura.Parent = oRoot
     local oLight = Instance.new("PointLight")
     oLight.Color = cTint
     oLight.Range = 10
-    oLight.Brightness = if sMutation == "Cosmic" then 3 else 1.5
+    oLight.Brightness = if sMutation == "Cosmic" then 1.6 else 0.8
     oLight.Parent = oRoot
 end
 
@@ -605,6 +619,11 @@ function DinoModels.BuildCritter(sId: string, tCfg): Model?
                 o.CastShadow = false
             else
                 o.Color = tColours[sR] or (if sR:match("^Leg") then tColours.Body else o.Color)
+                if VoxelConfig.Critters[sId] then
+                    local oKit = ReplicatedStorage:FindFirstChild("VoxelKit")
+                    local oStud = oKit and oKit:FindFirstChild("StudSurface")
+                    if oStud then oStud:Clone().Parent = o end
+                end
             end
         end
     end

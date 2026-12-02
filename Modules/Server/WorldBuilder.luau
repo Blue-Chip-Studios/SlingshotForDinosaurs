@@ -18,6 +18,7 @@ local Module = require(ReplicatedStorage.Shared.Module)
 local CanyonMath = require(ReplicatedStorage.Shared.CanyonMath)
 local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local DinoConfig = require(ReplicatedStorage.Config.DinoConfig)
+local VoxelConfig = require(ReplicatedStorage.Config.VoxelConfig)
 local ShopConfig = require(ReplicatedStorage.Config.ShopConfig)
 local GameConfig = require(ReplicatedStorage.Config.GameConfig)
 local Format = require(ReplicatedStorage.Shared.Format)
@@ -132,6 +133,14 @@ local function PlaceProp(sAsset: string, cf: CFrame, nScale: number, fnTemp: (Mo
     if oTemplate and oTemplate:IsA("Model") then
         oModel = oTemplate:Clone()
         ColourProp(oModel, tOverrides)
+        -- Voxel props: one stud per block (tiling UVs) over the role colour.
+        local oKit = ReplicatedStorage:FindFirstChild("VoxelKit")
+        local oStud = oKit and oKit:FindFirstChild("StudSurface")
+        if oStud and VoxelConfig.Props[sAsset] then
+            for _, o in oModel:GetDescendants() do
+                if o:IsA("MeshPart") then oStud:Clone().Parent = o end
+            end
+        end
         oModel:ScaleTo(nScale)
         oModel:PivotTo(cf)
     else
@@ -160,29 +169,75 @@ local function TempRock(cColor: Color3)
     end
 end
 
+-- ===== Stud look (VoxelConfig): checker-stud textures tinted per surface =====
+-- Texture tiles are 20 studs (2x2 checker squares of 4x4 studs, so one stud = 2.5 studs).
+local STUD_TILE = 20
+local function Studs(oPart: BasePart, tFaces: { Enum.NormalId }, cColor: Color3, bChecker: boolean?)
+    for _, eFace in tFaces do
+        local oTex = Instance.new("Texture")
+        oTex.Name = "Studs"
+        oTex.Texture = if bChecker == false then VoxelConfig.PlainTexture else VoxelConfig.CheckerTexture
+        oTex.Face = eFace
+        oTex.StudsPerTileU = STUD_TILE
+        oTex.StudsPerTileV = STUD_TILE
+        oTex.Color3 = cColor
+        oTex.Parent = oPart
+    end
+    oPart.Color = cColor
+    oPart.Material = Enum.Material.SmoothPlastic
+end
+
+-- A studded block wall: stepped dirt terraces with grass ledges (the category cliff look).
+-- nSide: -1 left wall (faces +X) / 1 right wall (faces -X). Segments vary in height so it never tiles.
+local function TerraceWall(oParent: Instance, nSide: number, nX0: number, nZ0: number, nLen: number, nTop: number, cDirt: Color3, cLedge: Color3)
+    local eFace = if nSide > 0 then Enum.NormalId.Left else Enum.NormalId.Right
+    local nSeg = 50
+    local tTiers = { { 0, 16, 0.22 }, { 14, 18, 0.45 }, { 30, 22, 0.72 }, { 50, 40, 1.0 } } -- offset, width, height share
+    for z = 0, nLen - nSeg, nSeg do
+        for k, t in tTiers do
+            local nH = math.max(8, math.floor(nTop * t[3] + oRandom:NextNumber(-6, 6)))
+            local nX = nSide * (nX0 + t[1] + t[2] / 2)
+            local nZ = nZ0 - z - nSeg / 2
+            local oBlock = Part({ Name = "Cliff", Size = Vector3.new(t[2], nH, nSeg + 0.05), Position = Vector3.new(nX, nH / 2, nZ), Parent = oParent })
+            Studs(oBlock, { eFace, Enum.NormalId.Front, Enum.NormalId.Back }, cDirt:Lerp(Color3.new(0, 0, 0), (k - 1) * 0.06))
+            local oLedge = Part({ Name = "Ledge", Size = Vector3.new(t[2] + 1.5, 2.5, nSeg + 0.05), Position = Vector3.new(nX - nSide * 0.75, nH + 1.25, nZ), Parent = oParent })
+            Studs(oLedge, { Enum.NormalId.Top, eFace }, cLedge)
+            -- a couple of grass "drips" hanging over the ledge edge
+            for _ = 1, 2 do
+                local nDrip = oRandom:NextInteger(1, 3) * 2.5
+                local oDrip = Part({ Name = "Drip", Size = Vector3.new(1.5, nDrip, 5), Position = Vector3.new(nX - nSide * (t[2] / 2 + 0.75), nH - nDrip / 2, nZ + oRandom:NextNumber(-20, 20)), Parent = oParent })
+                Studs(oDrip, { eFace }, cLedge, false)
+            end
+        end
+    end
+end
+
 local function BuildRim()
     local oRim = Folder("Rim", oWorld)
     local nY = CanyonMath.RimY
     local vMin = Vector3.new(WorldLayout.RimMinX, 0, WorldLayout.RimMinZ)
-    -- Terrain voxels are 4 studs and the grass surface renders ~2 studs above the fill top,
-    -- so fill to RimY - 2 to put the walkable surface at RimY (where props and dinos are placed).
-    local vMax = Vector3.new(WorldLayout.RimMaxX, nY - 2, WorldLayout.RimMaxZ)
-    -- Rim plateau as terrain grass (soft, textured, cheap) instead of a flat part.
-    Workspace.Terrain:FillBlock(CFrame.new((vMin + vMax) / 2), vMax - vMin, Enum.Material.Grass)
-    -- Cliff face down into the canyon: Blender cliff modules with an invisible collider behind them.
-    local oCliffCollider = Part({ Name = "RimCliffCollider", Size = Vector3.new(vMax.X - vMin.X, nY, 4), Position = Vector3.new(0, nY / 2, vMin.Z - 2), Color = Color3.fromHex("A0703F"), Material = Enum.Material.Sandstone, Parent = oRim })
-    if ReplicatedStorage:FindFirstChild("Assets") and ReplicatedStorage.Assets.World:FindFirstChild("CliffWall") then
-        oCliffCollider.Transparency = 1
-        local tTint = { Rock = Color3.fromHex("B8875A"), RockDark = Color3.fromHex("8A5E3B"), Leaves = Color3.fromHex("6CC24A") }
-        for k = 0, 10 do
-            local vPos = Vector3.new(-200 + k * 40, nY - 74, vMin.Z - 8)
-            PlaceProp("CliffWall", CFrame.lookAt(vPos, vPos + Vector3.new(0, 0, -1)), 1.0, function() end, tTint).Parent = oRim
-        end
+    local vMax = Vector3.new(WorldLayout.RimMaxX, nY, WorldLayout.RimMaxZ)
+    -- Rim plateau: a studded checker slab (top at RimY, where props and dinos stand).
+    local oPlateau = Part({ Name = "RimFloor", Size = Vector3.new(vMax.X - vMin.X, 8, vMax.Z - vMin.Z),
+        Position = Vector3.new((vMin.X + vMax.X) / 2, nY - 4, (vMin.Z + vMax.Z) / 2), Parent = oRim })
+    Studs(oPlateau, { Enum.NormalId.Top }, Color3.fromHex("5ED43C"))
+    -- Cliff face down into the canyon: a studded dirt wall with a grass-ledged step halfway down.
+    local cDirt, cGrass = Color3.fromHex("A8713F"), Color3.fromHex("5ED43C")
+    local nW = vMax.X - vMin.X + 40
+    local oFace = Part({ Name = "RimCliff", Size = Vector3.new(nW, nY, 6), Position = Vector3.new(0, nY / 2, vMin.Z - 3), Parent = oRim })
+    Studs(oFace, { Enum.NormalId.Front }, cDirt)
+    local nStep = math.floor(nY * 0.45)
+    local oStep = Part({ Name = "RimStep", Size = Vector3.new(nW, nStep, 10), Position = Vector3.new(0, nStep / 2, vMin.Z - 11), Parent = oRim })
+    Studs(oStep, { Enum.NormalId.Front }, cDirt:Lerp(Color3.new(0, 0, 0), 0.08))
+    for _, t in { { nY, -3, 6 }, { nStep, -11, 10 } } do
+        local oLedge = Part({ Name = "Ledge", Size = Vector3.new(nW, 2.5, t[3] + 1.5), Position = Vector3.new(0, t[1] + 1.25 - (if t[1] == nY then 2.5 else 0), vMin.Z + t[2] - 0.75), Parent = oRim })
+        Studs(oLedge, { Enum.NormalId.Top, Enum.NormalId.Front }, cGrass)
     end
     -- Low safety rail along the edge, with gaps in front of each launch stand
     for i = 1, GameConfig.PlotCount + 1 do
         local nX = -176 + (i - 1) * WorldLayout.PlotSpacing - WorldLayout.PlotSpacing / 2
-        Part({ Name = "TEMP_Rail", Size = Vector3.new(22, 2.5, 1.5), Position = Vector3.new(nX, nY + 1.25, vMin.Z + 1), Color = Color3.fromHex("8B5A2B"), Material = Enum.Material.Wood, Parent = oRim })
+        local oRail = Part({ Name = "Rail", Size = Vector3.new(22, 2.5, 2.5), Position = Vector3.new(nX, nY + 1.25, vMin.Z + 1), Parent = oRim })
+        Studs(oRail, { Enum.NormalId.Top, Enum.NormalId.Front, Enum.NormalId.Back }, Color3.fromHex("B5793F"), false)
     end
     -- Back decoration
     for _ = 1, 18 do
@@ -195,27 +250,35 @@ end
 -- or an explicit Tint table). Decor: small ground clutter { asset, scale, tint? }. Feature: a second
 -- terrain material splashed over the floor. Hero: a few big landmark props along the walls.
 local tBiomeLook = {
-    Jungle = { Wall = "7A5230", Prop = "JungleTree", Tree = true, Trunk = "8B5A2B", Leaves = "1FA82F",
+    Jungle = { Floor = "5ED43C", CliffTop = "5ED43C", Wall = "A8713F", Prop = "JungleTree", Tree = true, Trunk = "8B5A2B", Leaves = "1FA82F",
         Terrain = Enum.Material.Grass, Decor = { "GrassClump", 2.2 } },
-    Swamp = { Wall = "4F5A2A", Prop = "SwampTree", Tree = true, Trunk = "4E3B24", Leaves = "6B8E23",
+    Swamp = { Floor = "7FA83A", CliffTop = "8FBF3A", Wall = "6B5A34", Prop = "SwampTree", Tree = true, Trunk = "4E3B24", Leaves = "6B8E23",
         Terrain = Enum.Material.Mud, Feature = Enum.Material.Water, FeatureCount = 7, Decor = { "GrassClump", 2.6, { Leaves = "6B8E23" } } },
-    TarPits = { Wall = "3A2F2A", Prop = "TarRock", Leaves = "5A4A40",
+    TarPits = { Floor = "8A6A4E", CliffTop = "7E9A3E", Wall = "5A4436", Prop = "TarRock", Leaves = "5A4A40",
         Terrain = Enum.Material.Ground, Feature = Enum.Material.Asphalt, FeatureCount = 9, Decor = { "Bones", 2 } },
-    Badlands = { Wall = "C8693A", Prop = "Cactus", Tree = true, PropScale = { 3, 4.6 }, Count = 20, Trunk = "3E8E3A", Leaves = "4FA83F", CliffTop = "D9A05A",
-        Terrain = Enum.Material.Sandstone, Feature = Enum.Material.Sand, FeatureCount = 8, Decor = { "Bones", 2.2 },
-        Hero = { "Mesa", 5, 7.5, { Rock = "D9824A", RockDark = "A9542E" } } },
-    CoralCoast = { Wall = "D8C08A", Prop = "PalmTree", Tree = true, PropScale = { 3.2, 4.6 }, Count = 20, Trunk = "B07A45", Leaves = "2FBF5A",
+    Badlands = { Floor = "F0C070", Wall = "D9773E", Prop = "Cactus", Tree = true, PropScale = { 3, 4.6 }, Count = 20, Trunk = "3E8E3A", Leaves = "4FA83F", CliffTop = "F0C070",
+        Terrain = Enum.Material.Sandstone, Feature = Enum.Material.Sand, FeatureCount = 8, Decor = { "Bones", 2.2 } },
+    CoralCoast = { Floor = "F7DE96", CliffTop = "6FD65A", Wall = "D9A866", Prop = "PalmTree", Tree = true, PropScale = { 3.2, 4.6 }, Count = 20, Trunk = "B07A45", Leaves = "2FBF5A",
         Terrain = Enum.Material.Sand, Lagoon = true, Decor = { "Coral", 3, { Glow = "FF7BA8", Band = "FF5A5A", Gold = "FFB13B" } } },
-    IceAge = { Wall = "A9DDF5", Prop = "IceBlock", Leaves = "FFFFFF",
+    IceAge = { Floor = "EEF7FF", CliffTop = "FFFFFF", Wall = "8FCDEB", Prop = "IceBlock", Leaves = "FFFFFF",
         Terrain = Enum.Material.Snow, Feature = Enum.Material.Glacier, FeatureCount = 6, Decor = { "Crystal", 2.5 } },
-    Redwood = { Wall = "6B4A32", Prop = "Redwood", Tree = true, PropScale = { 3.6, 5.6 }, Count = 24, Trunk = "8E3B22", Leaves = "1E7A3A",
+    Redwood = { Floor = "48B04A", CliffTop = "3E9A3A", Wall = "8A5A3A", Prop = "Redwood", Tree = true, PropScale = { 3.6, 5.6 }, Count = 24, Trunk = "8E3B22", Leaves = "1E7A3A",
         Terrain = Enum.Material.LeafyGrass, Decor = { "GrassClump", 3, { Leaves = "2E8B3E" } } },
-    CrystalCaves = { Wall = "3A2E5A", Prop = "CrystalCluster", PropScale = { 2.6, 4.8 }, Count = 20, Tint = { Glow = "C27BFF", RockDark = "2A2240" }, CliffTop = "8A5CFF",
+    CrystalCaves = { Floor = "6A55B8", Wall = "4A3A7A", Prop = "CrystalCluster", PropScale = { 2.6, 4.8 }, Count = 20, Tint = { Glow = "C27BFF", RockDark = "2A2240" }, CliffTop = "A97CFF",
         Terrain = Enum.Material.Rock, Decor = { "Crystal", 2.6, { Ice = "FF9BF0" } }, Lights = "C27BFF" },
-    Volcano = { Wall = "3B1A14", Prop = "LavaRock", Leaves = "FF6A1A", CliffTop = "5A2E24",
+    Volcano = { Floor = "4A3434", Wall = "3B2420", Prop = "LavaRock", Leaves = "FF6A1A", CliffTop = "6A3A2A",
         Terrain = Enum.Material.Asphalt, Feature = Enum.Material.CrackedLava, FeatureCount = 22, Lights = "FF6A1A" },
-    SkyIslands = { Wall = "BFD8FF", Prop = "Cloud", PropScale = { 2.5, 4.5 }, Tint = { Snow = "FFFFFF" },
+    SkyIslands = { Floor = "F2F7FF", Wall = "BFD8FF", Prop = "Cloud", PropScale = { 2.5, 4.5 }, Tint = { Snow = "FFFFFF" },
         Terrain = Enum.Material.Salt, Decor = { "Cloud", 1.2 }, NoWalls = true },
+}
+
+-- How each terrain "feature" material looks as a flat studded pad on the part floor.
+local FEATURE_LOOK = {
+    [Enum.Material.Water] = { Color = Color3.fromHex("3FB8D8"), Material = Enum.Material.Glass, Transparency = 0.15, TextureTransparency = 0.6 },
+    [Enum.Material.Asphalt] = { Color = Color3.fromHex("231C1E"), Material = Enum.Material.SmoothPlastic },
+    [Enum.Material.CrackedLava] = { Color = Color3.fromHex("FF6A1A"), Material = Enum.Material.Neon, TextureTransparency = 0.5 },
+    [Enum.Material.Sand] = { Color = Color3.fromHex("F5D98F"), Material = Enum.Material.SmoothPlastic },
+    [Enum.Material.Glacier] = { Color = Color3.fromHex("A8E4FF"), Material = Enum.Material.Glass, Transparency = 0.1, TextureTransparency = 0.5 },
 }
 
 local function Tints(t: { [string]: string }?): { [string]: Color3 }?
@@ -251,6 +314,7 @@ local BuildLandmarks: (Folder) -> ()
 
 local function BuildCanyon()
     local oCanyon = Folder("Canyon", oWorld)
+    local oFloors = Folder("Floors", oCanyon)
     local nHalf = CanyonMath.CanyonHalfWidth
     local nLen = CanyonMath.BiomeLength
     for i, tBiome in DinoConfig.Biomes do
@@ -258,45 +322,43 @@ local function BuildCanyon()
         local oBiome = Folder(tBiome.Id, oCanyon)
         local nZ0 = CanyonMath.CanyonStartZ - (i - 1) * nLen
         local nMidZ = nZ0 - nLen / 2
-        -- Floor as terrain, one material per biome, plus a feature layer (swamp pools, tar, lava cracks).
-        local oTerrain = Workspace.Terrain
-        local vFloorSize = Vector3.new(nHalf * 2 + 40, 8, nLen)
-        oTerrain:FillBlock(CFrame.new(0, CanyonMath.FloorY - 4, nMidZ), vFloorSize, tLook.Terrain)
+        -- Floor: one studded checker slab per area in its own colours (cheap, and the checker squares
+        -- help players read distance and where the bait lands). Floor pieces live in Canyon.Floors so
+        -- the wildlife can stand on them without treating them as obstacles.
+        local cFloor = Color3.fromHex(tLook.Floor)
+        local nFloorMaxX = if tLook.Lagoon then 70 else nHalf + 20
+        local nFloorMinX = -nHalf - 20
+        local oFloor = Part({ Name = "Floor", Size = Vector3.new(nFloorMaxX - nFloorMinX, 4, nLen + 0.05),
+            Position = Vector3.new((nFloorMinX + nFloorMaxX) / 2, CanyonMath.FloorY - 2, nMidZ), Parent = oFloors })
+        Studs(oFloor, { Enum.NormalId.Top }, cFloor)
         if tLook.Lagoon then
-            -- A turquoise lagoon along the right-hand side of the beach.
-            local nW = nHalf + 20 - 76
-            oTerrain:FillBlock(CFrame.new(76 + nW / 2, CanyonMath.FloorY - 2, nMidZ), Vector3.new(nW, 8, nLen), Enum.Material.Air)
-            oTerrain:FillBlock(CFrame.new(76 + nW / 2, CanyonMath.FloorY - 4, nMidZ), Vector3.new(nW, 4, nLen), Enum.Material.Water)
-            oTerrain:FillBlock(CFrame.new(76 + nW / 2, CanyonMath.FloorY - 8, nMidZ), Vector3.new(nW, 4, nLen), Enum.Material.Sand)
+            -- A turquoise lagoon along the right-hand side of the beach (terrain water, sand bed).
+            local nW = nHalf + 20 - 70
+            local oTerrain = Workspace.Terrain
+            oTerrain:FillBlock(CFrame.new(70 + nW / 2, CanyonMath.FloorY - 4, nMidZ), Vector3.new(nW, 4, nLen), Enum.Material.Water)
+            oTerrain:FillBlock(CFrame.new(70 + nW / 2, CanyonMath.FloorY - 8, nMidZ), Vector3.new(nW, 4, nLen), Enum.Material.Sand)
+            local oEdge = Part({ Name = "Floor", Size = Vector3.new(2, 4, nLen), Position = Vector3.new(70, CanyonMath.FloorY - 2.2, nMidZ), Parent = oFloors })
+            Studs(oEdge, { Enum.NormalId.Right }, cFloor:Lerp(Color3.new(0, 0, 0), 0.15))
         end
-        for _ = 1, tLook.FeatureCount or 0 do
-            local vPos = Vector3.new(oRandom:NextNumber(-nHalf + 30, nHalf - 30), CanyonMath.FloorY - 0.6, nZ0 - oRandom:NextNumber(30, nLen - 30))
-            local nSize = oRandom:NextNumber(18, 40)
-            if tLook.DeepFeature then
-                oTerrain:FillCylinder(CFrame.new(vPos.X, CanyonMath.FloorY - 2.6, vPos.Z), 5, nSize / 2, tLook.Feature)
-            else
-                oTerrain:FillCylinder(CFrame.new(vPos.X, CanyonMath.FloorY - 1.8, vPos.Z), 4, nSize / 2, tLook.Feature)
+        -- Feature patches as flat studded pads (swamp pools, tar, lava cracks, sand, ice).
+        local tFeature = tLook.Feature and FEATURE_LOOK[tLook.Feature]
+        for _ = 1, (if tFeature then tLook.FeatureCount or 0 else 0) do
+            local nSize = oRandom:NextNumber(18, 36)
+            local vPos = Vector3.new(oRandom:NextNumber(-nHalf + 30, nHalf - 30), CanyonMath.FloorY + 0.15, nZ0 - oRandom:NextNumber(30, nLen - 30))
+            local nSnap = 2.5 -- whole studs, so the pad lines up with the floor grid
+            local oPad = Part({ Name = "Pool", Size = Vector3.new(math.floor(nSize / nSnap) * nSnap, 0.4, math.floor(nSize * 0.8 / nSnap) * nSnap),
+                Position = Vector3.new(math.floor(vPos.X / nSnap) * nSnap, vPos.Y, math.floor(vPos.Z / nSnap) * nSnap), CanCollide = false, Parent = oFloors })
+            Studs(oPad, { Enum.NormalId.Top }, tFeature.Color, false)
+            oPad.Material = tFeature.Material
+            oPad.Transparency = tFeature.Transparency or 0
+            for _, oTex in oPad:GetChildren() do
+                if oTex:IsA("Texture") then oTex.Transparency = tFeature.TextureTransparency or 0 end
             end
         end
-        local nWallHeight = 110 + i * 12
-        local bCliffAsset = ReplicatedStorage:FindFirstChild("Assets") and ReplicatedStorage.Assets.World:FindFirstChild("CliffWall") ~= nil
+        -- Walls: stepped studded terraces with grass ledges, climbing toward the far areas.
+        local nWallHeight = 70 + i * 8
         for _, nSide in (if tLook.NoWalls then {} else { -1, 1 }) do
-            if bCliffAsset then
-                -- Blender cliff modules (100 studs wide at scale 2.5), facing into the canyon, tinted per biome.
-                local cWall = Color3.fromHex(tLook.Wall)
-                local tTint = { Rock = cWall:Lerp(Color3.new(1, 1, 1), 0.12), RockDark = cWall:Lerp(Color3.new(0, 0, 0), 0.25), Leaves = Color3.fromHex(tLook.CliffTop or tLook.Leaves or "4E8A3A") }
-                -- Overlapping modules with random scale, depth and height offsets so the strata don't read as tiles.
-                for k = 0, 4 do
-                    local nScale = oRandom:NextNumber(2.1, 2.9)
-                    local vPos = Vector3.new(nSide * (nHalf + oRandom:NextNumber(10, 22)), CanyonMath.FloorY - oRandom:NextNumber(4, 30), nZ0 - 40 - k * 82)
-                    local cf = CFrame.lookAt(vPos, vPos + Vector3.new(-nSide, 0, 0)) * CFrame.Angles(0, math.rad(oRandom:NextNumber(-8, 8)), math.rad(oRandom:NextNumber(-4, 4)))
-                    PlaceProp("CliffWall", cf, nScale, function() end, tTint).Parent = oBiome
-                end
-                -- Invisible collider keeps the canyon edge solid and cheap.
-                Part({ Name = "WallCollider", Size = Vector3.new(24, nWallHeight, nLen), Position = Vector3.new(nSide * (nHalf + 12), nWallHeight / 2 - 4, nMidZ), Transparency = 1, Parent = oBiome })
-            else
-                Part({ Name = "TEMP_Wall", Size = Vector3.new(24, nWallHeight, nLen), Position = Vector3.new(nSide * (nHalf + 12), nWallHeight / 2 - 4, nMidZ), Color = Color3.fromHex(tLook.Wall), Material = Enum.Material.Rock, Parent = oBiome })
-            end
+            TerraceWall(oBiome, nSide, nHalf, nZ0, nLen, nWallHeight, Color3.fromHex(tLook.Wall), Color3.fromHex(tLook.CliffTop or tLook.Floor))
         end
         -- Biome decoration from the Blender kit (cheap, small props).
         local tDecor = tLook.Decor
@@ -314,7 +376,10 @@ local function BuildCanyon()
         -- Biome gate: an arch of two pillars + a floating sign readable from the rim
         if i > 1 then
             for _, nSide in { -1, 1 } do
-                Part({ Name = "TEMP_GatePillar", Size = Vector3.new(10, 70, 10), Position = Vector3.new(nSide * (nHalf - 10), 35, nZ0), Color = tBiome.Color, Material = Enum.Material.Neon, Parent = oBiome })
+                -- Studded gate pillar in the area colour with a glowing cap (reads from the rim).
+                local oPillar = Part({ Name = "GatePillar", Size = Vector3.new(10, 70, 10), Position = Vector3.new(nSide * (nHalf - 10), 35, nZ0), Parent = oBiome })
+                Studs(oPillar, { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }, tBiome.Color)
+                Part({ Name = "GateCap", Size = Vector3.new(12.5, 5, 12.5), Position = Vector3.new(nSide * (nHalf - 10), 72.5, nZ0), Color = tBiome.Color:Lerp(Color3.new(1, 1, 1), 0.35), Material = Enum.Material.Neon, Parent = oBiome })
             end
             local oSign = Part({ Name = "GateSign", Size = Vector3.new(1, 1, 1), Transparency = 1, CanCollide = false, Position = Vector3.new(0, 70, nZ0), Parent = oBiome })
             local oBillboard = Label(oSign, `{tBiome.Name}\n{Format.Meters(tBiome.MinMeters)}`, 36, Color3.new(1, 1, 1), Vector3.zero)
@@ -469,6 +534,7 @@ local function BuildPlots()
         oPlot:SetAttribute("PlotIndex", i)
         local vSize = tPlot.Size
         local oFloor = Part({ Name = "Floor", Size = Vector3.new(vSize.X, 1, vSize.Z), Position = tPlot.Center + Vector3.new(0, 0.5, 0), Color = Color3.fromHex("C8E86A"), Material = Enum.Material.Grass, Parent = oPlot })
+        Studs(oFloor, { Enum.NormalId.Top }, Color3.fromHex("9BE05A"))
         oPlot.PrimaryPart = oFloor
         -- Fence
         local cFence = Color3.fromHex("8B5A2B")
@@ -479,7 +545,8 @@ local function BuildPlots()
             { Vector3.new(vSize.X / 2 - 6, 3, 1), Vector3.new(-vSize.X / 4 - 3, 2, -vSize.Z / 2) },
             { Vector3.new(vSize.X / 2 - 6, 3, 1), Vector3.new(vSize.X / 4 + 3, 2, -vSize.Z / 2) },
         } do
-            Part({ Name = "Fence", Size = t[1], Position = tPlot.Center + t[2], Color = cFence, Material = Enum.Material.Wood, CanCollide = true, Parent = oPlot })
+            local oFence = Part({ Name = "Fence", Size = t[1], Position = tPlot.Center + t[2], CanCollide = true, Parent = oPlot })
+            Studs(oFence, { Enum.NormalId.Top, Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right }, cFence, false)
         end
         -- Launch stand: the giant slingshot (Blender) on the canyon side of the pad, so the player stands behind it and looks through the fork.
         local vStand = tPlot.LaunchStand

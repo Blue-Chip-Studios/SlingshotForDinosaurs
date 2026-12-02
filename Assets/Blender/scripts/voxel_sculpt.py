@@ -304,10 +304,14 @@ def make_stud_texture(path, size=128):
     shine = np.clip(1 - np.hypot(u + 0.07, v - 0.08) / 0.12, 0, 1) * stud
     # Strong enough to read on a phone from the rim (Overlay over a flat part colour).
     ring = np.clip(1 - abs(r - 0.27) / 0.045, 0, 1)
-    dark = np.clip(edge * 0.8 + rim * 0.7 + ring * 0.25, 0, 0.9)
-    light = shine * 0.6 + stud * 0.14
+    # Darkening only (plus a tiny highlight): at a distance the texture blurs to its average, and a
+    # white highlight in that average washed every model out to grey-white.
+    dark = np.clip(edge * 0.42 + rim * 0.45 + ring * 0.18, 0, 0.5)   # subtle: averages to ~10% darker far away
+    light = shine * 0.18
     a = np.clip(dark + light, 0, 1)
-    rgb = np.where(dark[..., None] > light[..., None], 0.0, 1.0) * np.ones((size, size, 3))
+    # Fully transparent pixels must be BLACK: Roblox mipmaps average colour without weighting by
+    # alpha, so white "invisible" pixels turned every distant model hazy white.
+    rgb = np.where((light[..., None] > dark[..., None]) & (light[..., None] > 0.04), 1.0, 0.0) * np.ones((size, size, 3))
     img = bpy.data.images.new("StudTile", size, size, alpha=True)
     px = np.dstack([rgb, a]).astype(np.float32)[::-1]
     img.pixels[:] = px.ravel()
@@ -316,3 +320,83 @@ def make_stud_texture(path, size=128):
     img.save()
     bpy.data.images.remove(img)
     return path
+
+
+def make_checker_texture(path, size=512, squares=2, studs=4, dark=0.86):
+    """Opaque white checker (squares x squares, each studs x studs) with stud shading, for Roblox
+    Texture objects on floors and cliffs; tinted per area with Texture.Color3."""
+    import numpy as np
+    n = squares * studs
+    px = size // n
+    ys, xs = np.mgrid[0:size, 0:size]
+    cx, cy = xs // (size // squares), ys // (size // squares)
+    base = np.where((cx + cy) % 2 == 0, 1.0, dark)
+    u = ((xs % px) + 0.5) / px - 0.5
+    v = 0.5 - ((ys % px) + 0.5) / px
+    r = np.sqrt(u * u + v * v)
+    edge = np.clip((np.maximum(abs(u), abs(v)) - 0.42) / 0.08, 0, 1)
+    stud = np.clip((0.28 - r) / 0.025, 0, 1)
+    rim = np.clip(1 - abs(r - 0.28) / 0.04, 0, 1) * (v < 0.05)
+    shine = np.clip(1 - np.hypot(u + 0.07, v - 0.08) / 0.12, 0, 1) * stud
+    val = base * (1 - edge * 0.18 - rim * 0.22) + shine * 0.12 + stud * 0.03
+    val = np.clip(val, 0, 1)
+    img = bpy.data.images.new("CheckerStud", size, size, alpha=False)
+    pxs = np.dstack([val, val, val, np.ones_like(val)]).astype(np.float32)[::-1]
+    img.pixels[:] = pxs.ravel()
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    bpy.data.images.remove(img)
+    return path
+
+
+def voxelize_prop(name, out_dir, blocks=22, min_cell=0.12, builder=None):
+    """World prop (world_props.py) -> greedy-meshed voxel FBX with the same role names, so the game's
+    ColourProp tints it as before; blocks = voxels along the prop's longest side."""
+    win = bpy.context.window.scene
+    objs = (builder or build_prop)(name)
+    pts = [o.matrix_world @ V(c) for o in objs.values() for c in o.bound_box if not o.name.startswith("Joint")]
+    span = max(max(p[i] for p in pts) - min(p[i] for p in pts) for i in range(3))
+    cell = max(min_cell, span / blocks)
+    regions, jts = _src_regions(name)
+    dg = bpy.context.evaluated_depsgraph_get()
+    from mathutils.bvhtree import BVHTree
+    trees = {}
+    lo = V((1e9, 1e9, 1e9))
+    hi = V((-1e9, -1e9, -1e9))
+    for r, o in regions.items():
+        me = o.evaluated_get(dg).to_mesh()
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.transform(o.matrix_world)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        trees[r] = (BVHTree.FromBMesh(bm), [v.co.copy() for v in bm.verts])
+        bm.free()
+        o.evaluated_get(dg).to_mesh_clear()
+        for v in trees[r][1]:
+            lo = V((min(lo[i], v[i]) for i in range(3)))
+            hi = V((max(hi[i], v[i]) for i in range(3)))
+    origin = V((math.floor(lo.x / cell) * cell, math.floor(lo.y / cell) * cell, math.floor(lo.z / cell) * cell))
+    grid = {}
+    # thin parts first (leaves, glow, bands), then the big masses
+    order = sorted(regions, key=lambda r: len(trees[r][1]))
+    for r in order:
+        tree, vs = trees[r]
+        b0 = V((min(v.x for v in vs), min(v.y for v in vs), min(v.z for v in vs)))
+        b1 = V((max(v.x for v in vs), max(v.y for v in vs), max(v.z for v in vs)))
+        i0 = [int((b0[k] - origin[k]) / cell) - 1 for k in range(3)]
+        i1 = [int((b1[k] - origin[k]) / cell) + 1 for k in range(3)]
+        for ix in range(i0[0], i1[0] + 1):
+            for iy in range(i0[1], i1[1] + 1):
+                for iz in range(max(0, i0[2]) if origin.z >= 0 else i0[2], i1[2] + 1):
+                    key = (ix, iy, iz)
+                    if key in grid:
+                        continue
+                    p = origin + V(((ix + 0.5) * cell, (iy + 0.5) * cell, (iz + 0.5) * cell))
+                    loc, nrm, _, dist = tree.find_nearest(p)
+                    if loc is None:
+                        continue
+                    if (p - loc).dot(nrm) < 0 or dist < cell * 0.35:
+                        grid[key] = (r, "")
+    _build_mesh(name, grid, origin, cell, joints={k[6:]: tuple(v) for k, v in jts.items()})
+    return export_vx(name, out_dir), cell

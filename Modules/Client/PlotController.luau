@@ -33,6 +33,9 @@ local oGroundParams = RaycastParams.new()
 oGroundParams.FilterType = Enum.RaycastFilterType.Include
 oGroundParams.FilterDescendantsInstances = { Workspace.Terrain }
 local function OnGround(v: Vector3): Vector3
+    -- Ground is the studded rim slab and plot floors (parts) now, plus any terrain.
+    local oWorld = Workspace:FindFirstChild("World")
+    oGroundParams.FilterDescendantsInstances = { Workspace.Terrain, oWorld and oWorld:FindFirstChild("Rim"), oWorld and oWorld:FindFirstChild("Plots") }
     local oHit = Workspace:Raycast(Vector3.new(v.X, v.Y + 40, v.Z), Vector3.new(0, -120, 0), oGroundParams)
     return if oHit then Vector3.new(v.X, oHit.Position.Y, v.Z) else v
 end
