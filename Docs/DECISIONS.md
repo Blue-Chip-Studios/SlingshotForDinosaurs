@@ -315,3 +315,6 @@ Replaced v3 on place 112349951625680: icon 77723731340942; previews Launch 12115
 
 ## 106. Updated store set live (2026-12-02)
 Icon 74675467558125; previews Launch 115784782951290, Cosmic 131364795349559, Collect (rarity pedestals) 123235707622494, Mutations 77497695618643, Pets 89722163290961.
+
+## 107. Collect thumbnail re-posed (2026-12-02)
+User: the dinos were in weird positions doing silly things (T-Rex staring down at the camera with a foreshortened box head, Triceratops face lost in its frill, silhouettes overlapping so dinos looked like they were riding each other). Now two clear rows, every figure three-quarter facing the centre on its own pedestal, silhouettes on grey Common pedestals at the ends with the "?" above them. Live as preview 3: 111482075219218.

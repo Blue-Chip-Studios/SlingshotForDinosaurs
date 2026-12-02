@@ -86,22 +86,29 @@ def t4_collect(out):
     into one overlapping heap that read as noise at thumbnail size."""
     sc = scene3("T4_Collect")
     canyon(sc)
-    line = [("Spinosaurus", "Epic", -11.5, 9.5, 40, 7.5), ("Triceratops", "Uncommon", -5.8, 4.0, 30, 5.0),
-            ("TRex", "Legendary", 0.0, 11.0, -20, 9.5), ("Stegosaurus", "Uncommon", 5.8, 4.0, -30, 5.0),
-            ("Velociraptor", "Rare", 11.5, 9.5, -40, 5.5)]
+    # Every figure in a near side profile facing the centre, like a display shelf: the T-Rex facing the
+    # camera foreshortened into a box head, and the silhouettes overlapping the front dinos looked like
+    # one dino riding another.
+    # Two clear rows with gaps: back row silhouette | Spinosaurus | T-Rex | Velociraptor | silhouette,
+    # front row Triceratops and Stegosaurus either side of the player. Three-quarter poses (full profile
+    # made the long bodies overlap their neighbours).
+    line = [("Spinosaurus", "Epic", -12.5, 14.0, 50, 7.0), ("TRex", "Legendary", 0.0, 13.5, -35, 9.0),
+            ("Velociraptor", "Rare", 12.5, 14.0, -50, 5.5), ("Triceratops", "Uncommon", -7.0, 1.5, 50, 4.6),
+            ("Stegosaurus", "Uncommon", 7.0, 1.5, -50, 4.6)]
     for i, (n, r, x, y, rz, h) in enumerate(line):
         big = r == "Legendary"
         top = pedestal(sc, "Ped%d" % i, x, y, 3.4 if big else 2.7, r, h=1.8 if big else 1.0)
         toy(sc, n, (x, y, top), rot_z=rz, height=h, tag="K%d" % i)
-    for i, (n, x, y, rz, h) in enumerate((("Brachiosaurus", -17.5, 17, 50, 11), ("Carnotaurus", 17.5, 17, -50, 7.5))):
-        toy(sc, n, (x, y, 0), rot_z=rz, height=h, tag="S%d" % i, mutation="Shadow")
+    for i, (n, x, y, rz, h) in enumerate((("Brachiosaurus", -22.5, 13, 50, 9.5), ("Carnotaurus", 22.5, 13, -50, 6.5))):
+        pedestal(sc, "PedS%d" % i, x, y, 2.7, "Common", h=1.0)
+        toy(sc, n, (x, y, 1.0), rot_z=rz, height=h, tag="S%d" % i, mutation="Shadow")
     avatar2(sc, "A", (0.0, -8.0, 0), rot_z=0, pose="cheer", face="open", outfit="vest", shirt="FF8A1F",
             hair="swoop", hair_col="5A3A22", hat="explorer", backpack="2E9E4A")
     sun_and_rim(sc, (0, 6, 5), rim=0.5)
     cam = camera(sc, (0, -24, 12), (0, 6, 3.5), lens=25, focus=(0, 4, 3), fstop=10)
     callout(sc, cam, "CATCH 30 DINOS!", 0.0, 0.74, size=0.95, face=("FFFFFF", "FFE98A"), rim_hex="5A2A00", tilt=0)
-    callout(sc, cam, "?", -0.8, 0.28, size=1.3, face=("FFFFFF", "D9E6FF"), rim_hex="1A1A2A", tilt=-8)
-    callout(sc, cam, "?", 0.8, 0.28, size=1.3, face=("FFFFFF", "D9E6FF"), rim_hex="1A1A2A", tilt=8)
+    callout(sc, cam, "?", -0.93, 0.6, size=1.15, face=("FFFFFF", "D9E6FF"), rim_hex="1A1A2A", tilt=-8)
+    callout(sc, cam, "?", 0.83, 0.5, size=1.2, face=("FFFFFF", "D9E6FF"), rim_hex="1A1A2A", tilt=8)
     return render(sc, os.path.join(out, "Thumb3_Collect.png"))
 
 
