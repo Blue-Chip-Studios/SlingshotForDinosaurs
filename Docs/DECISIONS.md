@@ -301,3 +301,6 @@ User feedback: some thumbnails were unclear, the dinos looked silly and the avat
 - **Avatars** (`avatars.py`): jointed R15-style players (elbows and knees), rounded classic heads, glossy eyes and brows with expressions, outfits (two-tone tee, hoodie, open jacket, explorer vest), hair styles, caps, headphones, backpack. Elbows bend in the body plane so raised forearms don't poke at the camera.
 - **Thumbnails v4** (`thumbs_v4.py`): one clear idea each; no subject cut off or covered by text; Mutations cut to three labelled dinos (GOLDEN / COSMIC / FROST); Launch shows the bait reaching the T-Rex; roaring open jaw on the icon.
 All 30 models and portraits re-uploaded (AssetConfig Dinos + Images).
+
+## 104. Store icon and thumbnails v4 live (2026-12-02)
+Replaced v3 on place 112349951625680: icon 77723731340942; previews Launch 121151951373618, Cosmic 82377024621021, Collect 79736714795551, Mutations 105728380490574, Pets 127585333422028.
