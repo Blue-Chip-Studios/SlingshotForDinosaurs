@@ -8,10 +8,14 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local Workspace = game:GetService("Workspace")
 
 local Module = require(ReplicatedStorage.Shared.Module)
 local AssetConfig = require(ReplicatedStorage.Config.AssetConfig)
+local CanyonMath = require(ReplicatedStorage.Shared.CanyonMath)
+local DinoConfig = require(ReplicatedStorage.Config.DinoConfig)
 
 local SOUNDS = {
     Click = { Volume = 0.45 },
@@ -24,7 +28,47 @@ local SOUNDS = {
     Coin = { Volume = 0.45 },
     Error = { Volume = 0.4 },
     Event = { Volume = 0.7 },
+    -- dino calls (catch reveal)
+    Roar = { Volume = 0.75 },
+    Call_Small = { Volume = 0.7 },
+    Call_Raptor = { Volume = 0.7 },
+    Call_Honk = { Volume = 0.7 },
+    Call_Bellow = { Volume = 0.75 },
+    Call_Flyer = { Volume = 0.7 },
+    -- game sounds
+    Purchase = { Volume = 0.55 },
+    QuestComplete = { Volume = 0.55 },
+    NewIndex = { Volume = 0.55 },
+    TrainTick = { Volume = 0.25 },
+    Meteor = { Volume = 0.45 },
+    Rebirth = { Volume = 0.7 },
 }
+
+-- Ambience per area; the rim and Jungle share the original jungle loop.
+local AMBIENCE_VOLUME = 0.2
+local function AmbienceKey(sBiome: string?): string
+    if not sBiome or sBiome == "Jungle" then return "Ambience" end
+    local sKey = "Amb_" .. sBiome
+    return if AssetConfig.Sounds[sKey] then sKey else "Ambience"
+end
+
+-- Which call a species makes: small chirp, raptor screech, big roar, plant-eater honk,
+-- sauropod bellow or pterosaur cry.
+local RAPTORS = { Velociraptor = true, Microraptor = true, Dilophosaurus = true, Concavenator = true }
+local function CallFor(sSpecies: string): string
+    local t = DinoConfig.Species[sSpecies]
+    if not t then return "Roar" end
+    if t.Archetype == "Small" and not RAPTORS[sSpecies] then return "Call_Small" end
+    if RAPTORS[sSpecies] then return "Call_Raptor" end
+    if t.Archetype == "Theropod" then
+        -- feathered / beaked theropods aren't roarers
+        if sSpecies == "Gallimimus" or sSpecies == "Therizinosaurus" or sSpecies == "Deinocheirus" then return "Call_Honk" end
+        return "Roar"
+    end
+    if t.Archetype == "Sauropod" then return "Call_Bellow" end
+    if t.Archetype == "Flyer" then return if sSpecies == "Archaeopteryx" then "Call_Small" else "Call_Flyer" end
+    return "Call_Honk" -- Ornithopod, Quadruped
+end
 
 local FALLBACK = {
     Click = "rbxasset://sounds/electronicpingshort.wav",
@@ -53,16 +97,60 @@ function mSound.PreloadAsync(self)
 end
 
 function mSound.StartAsync(self)
-    -- Looping prehistoric ambience bed under the music (MusicController).
-    local iId = AssetConfig.Sounds.Ambience
-    if not iId then return end
-    local o = Instance.new("Sound")
-    o.Name = "Ambience"
-    o.SoundId = "rbxassetid://" .. iId
-    o.Looped = true
-    o.Volume = 0.2
-    o.Parent = SoundService
-    o:Play()
+    -- Looping ambience beds under the music, one per area, crossfaded by where the camera is
+    -- (eased over the last 25% of each area, like WeatherController's sky moods). Loops play only
+    -- while audible, so at most two run at once.
+    local tLoops: { [string]: Sound } = {}
+    local function Loop(sKey: string): Sound?
+        if tLoops[sKey] then return tLoops[sKey] end
+        local iId = AssetConfig.Sounds[sKey]
+        if not iId then return nil end
+        local o = Instance.new("Sound")
+        o.Name = sKey
+        o.SoundId = "rbxassetid://" .. iId
+        o.Looped = true
+        o.Volume = 0
+        o.Parent = SoundService
+        tLoops[sKey] = o
+        return o
+    end
+    local tBiomes = DinoConfig.Biomes
+    RunService.RenderStepped:Connect(function(nDt)
+        local oCamera = Workspace.CurrentCamera
+        if not oCamera then return end
+        local nStuds = CanyonMath.CanyonStartZ - oCamera.CFrame.Position.Z
+        local tTarget: { [string]: number } = {}
+        if nStuds < 0 then
+            tTarget.Ambience = 1 -- on the rim
+        else
+            local nLen = CanyonMath.BiomeLength
+            local i = math.clamp(math.floor(nStuds / nLen) + 1, 1, #tBiomes)
+            local nFrac = math.clamp((nStuds - (i - 1) * nLen) / nLen, 0, 1)
+            local t = math.clamp((nFrac - 0.75) / 0.25, 0, 1)
+            t = t * t * (3 - 2 * t)
+            local sA = AmbienceKey(tBiomes[i].Id)
+            local sB = AmbienceKey(if i < #tBiomes then tBiomes[i + 1].Id else tBiomes[i].Id)
+            tTarget[sA] = (tTarget[sA] or 0) + (1 - t)
+            tTarget[sB] = (tTarget[sB] or 0) + t
+        end
+        local k = 1 - math.exp(-nDt * 2)
+        for sKey in tTarget do Loop(sKey) end
+        for sKey, o in tLoops do
+            local nGoal = (tTarget[sKey] or 0) * AMBIENCE_VOLUME
+            o.Volume += (nGoal - o.Volume) * k
+            if o.Volume > 0.003 then
+                if not o.IsPlaying then o:Play() end
+            elseif nGoal == 0 and o.IsPlaying then
+                o:Pause()
+            end
+        end
+    end)
+end
+
+-- Plays the species' call for a caught dino, pitched by size (bigger = deeper).
+function mSound.PlayCall(self, sSpecies: string, nSizeScale: number?)
+    local nScale = nSizeScale or 1
+    self:Play(CallFor(sSpecies), math.clamp(1.15 - (nScale - 1) * 0.3, 0.7, 1.3))
 end
 
 -- Plays a named sound; nPitch optionally overrides playback speed (e.g. roar pitch by size).

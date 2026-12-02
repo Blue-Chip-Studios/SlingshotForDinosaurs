@@ -336,6 +336,22 @@ local mTraining = Module()
 
 function mTraining.StartAsync(self)
     Players.PlayerRemoving:Connect(Stop)
+    -- A soft power-up tick when your Power goes up on a pad (at most once a second).
+    task.spawn(function()
+        local Store = require(ReplicatedStorage.BCDKClient.LMGui.Store)
+        local peek = require(ReplicatedStorage.Packages.fusion).peek
+        local SoundController = require(ReplicatedStorage.ClientModules.SoundController)
+        local oLocal = Players.LocalPlayer
+        local nLast = peek(Store.Values.Power) or 0
+        while true do
+            task.wait(1)
+            local nNow = peek(Store.Values.Power) or 0
+            if nNow > nLast and (oLocal:GetAttribute("OnPad") or 0) > 0 then
+                SoundController:Play("TrainTick")
+            end
+            nLast = nNow
+        end
+    end)
     RunService.PreSimulation:Connect(ApplyPoses)
     RunService.Heartbeat:Connect(function()
         local nT = os.clock()

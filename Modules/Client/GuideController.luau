@@ -99,7 +99,7 @@ function mGuide.PreloadAsync(self)
         local tItem = MonetizationConfig.Products[t.Key] or MonetizationConfig.Passes[t.Key]
         local sSim = if t.Simulated then " (Studio test)" else ""
         Announce(`Thanks! {tItem and tItem.Name or t.Key} unlocked{sSim}`, "Purchase")
-        SoundController:Play("Reveal")
+        SoundController:Play("Purchase")
     end)
 end
 

@@ -15,6 +15,8 @@ local Workspace = game:GetService("Workspace")
 local Module = require(ReplicatedStorage.Shared.Module)
 local CanyonMath = require(ReplicatedStorage.Shared.CanyonMath)
 local DinoConfig = require(ReplicatedStorage.Config.DinoConfig)
+local SoundController = require(ReplicatedStorage.ClientModules.SoundController)
+local nLastMeteorSound = 0
 
 local PRESETS = {
     Clear = {
@@ -174,6 +176,12 @@ local function Meteor()
     oRock.Parent = Workspace
     local oTween = TweenService:Create(oRock, TweenInfo.new(1.4, Enum.EasingStyle.Linear), { Position = vTarget })
     oTween:Play()
+    -- whoosh-and-boom for about one meteor in four (a 2 s sound every 0.35 s would be a wall of noise)
+    local nNow = os.clock()
+    if nNow - nLastMeteorSound > 1.3 then
+        nLastMeteorSound = nNow
+        SoundController:Play("Meteor", 0.9 + math.random() * 0.25)
+    end
     oTween.Completed:Once(function()
         oRock.Transparency = 1
         local oFlash = Instance.new("PointLight", oRock)

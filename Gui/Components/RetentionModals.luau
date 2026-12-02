@@ -25,9 +25,9 @@ local Children, Out, peek = Fusion.Children, Fusion.Out, Fusion.peek
 local V = Store.Values
 local oLocalPlayer = Players.LocalPlayer
 
-local function Feedback(tResult, sOkPrefix: string)
+local function Feedback(tResult, sOkPrefix: string, sSound: string?)
     if tResult and tResult.Ok then
-        SoundController:Play("Reveal")
+        SoundController:Play(sSound or "Reveal")
         V.Toast:set("") -- clear
         local iId = os.clock() * 1000 // 1
         local tPush = table.clone(peek(V.Announcements))
@@ -190,7 +190,7 @@ local function QuestRow(scope, sId: string, sText: string, iGoal: number, fnProg
                 Position = UDim2.new(1, -14, 0.5, 0),
                 Size = UDim2.fromOffset(200, 66),
                 OnClick = function()
-                    Feedback(oClaim:InvokeServer(sId), "Quest complete: ")
+                    Feedback(oClaim:InvokeServer(sId), "Quest complete: ", "QuestComplete")
                 end,
             }),
         },
@@ -278,7 +278,7 @@ function M.Rebirth(scope)
                 OnClick = function()
                     local t = oRebirth:InvokeServer()
                     if t and t.Ok then
-                        Feedback({ Ok = true, Got = `Rebirth {t.Rebirths}!` }, "")
+                        Feedback({ Ok = true, Got = `Rebirth {t.Rebirths}!` }, "", "Rebirth")
                         Nav.Close()
                     else
                         Feedback(t, "")

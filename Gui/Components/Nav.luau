@@ -50,7 +50,7 @@ end
 function Nav.BuyWithCash(sKind: string, iTier: number): (boolean, string?)
     local tResult = Remote:GetFunction("BuyWithCash"):InvokeServer({ Kind = sKind, Tier = iTier })
     if tResult and tResult.Ok then
-        SoundController:Play("Coin")
+        SoundController:Play("Purchase")
         return true
     end
     SoundController:Play("Error")
@@ -60,7 +60,7 @@ end
 function Nav.BuyPet(sId: string): (boolean, string?)
     local tResult = Remote:GetFunction("BuyPet"):InvokeServer({ Id = sId })
     if tResult and tResult.Ok then
-        SoundController:Play("Coin")
+        SoundController:Play("Purchase")
         return true
     end
     SoundController:Play("Error")

@@ -314,6 +314,11 @@ local function PresentCatch(tF: Flight, tResult)
     -- Roar pitch by size: bigger dinos roar deeper (GDD 19).
     local tSize = DinoConfig.GetSize(tDino.Size)
     SoundController:Play("Reveal", math.clamp(1.25 - (tSize.Scale - 1) * 0.3, 0.7, 1.35))
+    -- the dino's own call as it pops out (chirp / screech / roar / honk / bellow / cry)
+    task.delay(0.15, function() SoundController:PlayCall(tDino.Species, tSize.Scale) end)
+    if tResult.NewIndex then
+        task.delay(0.9, function() SoundController:Play("NewIndex") end)
+    end
     if not tMut.Default then
         task.delay(0.35, function() SoundController:Play("Perfect") end)
     end

@@ -200,5 +200,28 @@ return {
         Ambience = 109438410222145, -- looping jungle soundscape (ElevenLabs)
         Fanfare = 116569728192023, -- celebration (Epic/Mythic catches)
         Roar = 117194036391090, -- Mythic catch roar
+        -- per-area ambience loops (rim + Jungle use Ambience), crossfaded by camera position
+        Amb_Swamp = 128906140638284,
+        Amb_TarPits = 126672573177236,
+        Amb_Badlands = 101683257138745,
+        Amb_CoralCoast = 135539561417430,
+        Amb_IceAge = 132860152545892,
+        Amb_Redwood = 114076646698615,
+        Amb_CrystalCaves = 98432380993487,
+        Amb_Volcano = 82492997200579,
+        Amb_SkyIslands = 121377476332517,
+        -- dino calls on the catch reveal (big theropods use Roar)
+        Call_Small = 82997249647116,
+        Call_Raptor = 131141456215054,
+        Call_Honk = 124889777843059,
+        Call_Bellow = 112667353635150,
+        Call_Flyer = 82453349064547,
+        -- game sounds
+        Purchase = 114652347175743,
+        QuestComplete = 122900086822329,
+        NewIndex = 136408014177535,
+        TrainTick = 127016005228820,
+        Meteor = 126745038980964,
+        Rebirth = 71839124184464,
     },
 }
