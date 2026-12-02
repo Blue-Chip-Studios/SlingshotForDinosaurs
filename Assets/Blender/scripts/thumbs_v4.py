@@ -39,13 +39,13 @@ def t4_launch(out):
     slingshot(sc, (-9.5, 3.0, 0), rot_z=18, scale=1.25)
     avatar2(sc, "A", (-4.6, -4.5, 0), rot_z=-14, pose="point_r", face="open", outfit="tee", shirt="2EC4F0",
             accent="FFFFFF", hair="spiky", hair_col="1E1A24", skin="tan")
-    avatar2(sc, "B", (-10.8, -5.0, 0), rot_z=24, pose="cheer", face="open", outfit="hoodie", shirt="FF4FA3",
+    avatar2(sc, "B", (-12.5, 1.0, 0), rot_z=24, pose="cheer", face="open", outfit="hoodie", shirt="FF4FA3",
             accent="FFFFFF", hair="ponytail", hair_col="F2C26B", hat=None)
     toy(sc, "TRex", (8.0, 14, 0), rot_z=-62, height=11, tag="L")
     toy(sc, "Triceratops", (-3, 42, 0), rot_z=40, height=6, tag="L2")
     toy(sc, "Brachiosaurus", (14, 70, 0), rot_z=-60, height=13, tag="L3")
     bait_streak(sc, (-9.0, 4, 7.5), (3.0, 12, 9.5))
-    sun_and_rim(sc, (0, 6, 5))
+    sun_and_rim(sc, (0, 6, 5), rim=0.5)
     cam = camera(sc, (0.5, -22, 5.5), (1.0, 12, 8.5), lens=26, focus=(-4.6, -4.5, 4), fstop=6)
     logo(sc, cam, u=0.0, v=0.68, size=1.0)
     return render(sc, os.path.join(out, "Thumb1_Launch.png"))
@@ -68,22 +68,40 @@ def t4_cosmic(out):
     return render(sc, os.path.join(out, "Thumb2_Cosmic.png"))
 
 
+RARITY = {"Common": "B8C0CC", "Uncommon": "5BE05B", "Rare": "3FA9FF", "Epic": "B266FF", "Legendary": "FFC531"}
+
+
+def pedestal(sc, name, x, y, size, rarity, h=1.0):
+    """A studded display block in the rarity colour with a glowing rim: the collection-game shelf."""
+    col = RARITY[rarity]
+    stud_box(sc, name, (x - size, y - size, 0), (x + size, y + size, h), col, tile=1.2)
+    box(sc, name + "Rim", (x - size - 0.25, y - size - 0.25, 0), (x + size + 0.25, y + size + 0.25, 0.3),
+        mat("TH4_Rim_" + col, srgb(col), emit=5))
+    return h
+
+
 def t4_collect(out):
-    """'CATCH 30 DINOS!': a crowd of toy dinos, the player at the front left pointing into it."""
+    """'CATCH 30 DINOS!': dinos on rarity-coloured pedestals in an arc, the Legendary T-Rex raised in the
+    middle, dark mystery silhouettes with '?' at both ends (more to find). v3/v4 piled a dozen dinos
+    into one overlapping heap that read as noise at thumbnail size."""
     sc = scene3("T4_Collect")
     canyon(sc)
-    crowd = [("Ankylosaurus", -6, 12, 50, 5.5), ("Stegosaurus", 1.5, 14, 55, 7.5), ("Spinosaurus", 9, 12, -55, 9.5),
-             ("Brachiosaurus", 15, 19, -60, 13), ("Triceratops", -2, 3, 35, 5.5), ("Parasaurolophus", 13, 4, -60, 7),
-             ("Velociraptor", 4.5, 1.5, -40, 5), ("Compy", 9.0, -2.5, -55, 3.4), ("Pteranodon", -1, 8, 15, 3.0),
-             ("Carnotaurus", 4.5, 7, 40, 7.5), ("Stegosaurus", -12, 16, 60, 6)]
-    for i, (n, x, y, r, h) in enumerate(crowd):
-        z = 9.5 if n == "Pteranodon" else 0
-        toy(sc, n, (x, y, z), rot_z=r, height=h, tag="K%d" % i)
-    avatar2(sc, "A", (-7.6, -6.0, 0), rot_z=-8, pose="point_r", face="open", outfit="vest", shirt="FF8A1F",
+    line = [("Spinosaurus", "Epic", -11.5, 9.5, 40, 7.5), ("Triceratops", "Uncommon", -5.8, 4.0, 30, 5.0),
+            ("TRex", "Legendary", 0.0, 11.0, -20, 9.5), ("Stegosaurus", "Uncommon", 5.8, 4.0, -30, 5.0),
+            ("Velociraptor", "Rare", 11.5, 9.5, -40, 5.5)]
+    for i, (n, r, x, y, rz, h) in enumerate(line):
+        big = r == "Legendary"
+        top = pedestal(sc, "Ped%d" % i, x, y, 3.4 if big else 2.7, r, h=1.8 if big else 1.0)
+        toy(sc, n, (x, y, top), rot_z=rz, height=h, tag="K%d" % i)
+    for i, (n, x, y, rz, h) in enumerate((("Brachiosaurus", -17.5, 17, 50, 11), ("Carnotaurus", 17.5, 17, -50, 7.5))):
+        toy(sc, n, (x, y, 0), rot_z=rz, height=h, tag="S%d" % i, mutation="Shadow")
+    avatar2(sc, "A", (0.0, -8.0, 0), rot_z=0, pose="cheer", face="open", outfit="vest", shirt="FF8A1F",
             hair="swoop", hair_col="5A3A22", hat="explorer", backpack="2E9E4A")
-    sun_and_rim(sc, (0, 5, 5))
-    cam = camera(sc, (0, -22, 6), (1, 8, 6.5), lens=26, focus=(-7.6, -6, 4), fstop=7)
-    callout(sc, cam, "CATCH 30 DINOS!", 0.0, 0.72, size=0.95, face=("FFFFFF", "FFE98A"), rim_hex="5A2A00", tilt=0)
+    sun_and_rim(sc, (0, 6, 5), rim=0.5)
+    cam = camera(sc, (0, -24, 12), (0, 6, 3.5), lens=25, focus=(0, 4, 3), fstop=10)
+    callout(sc, cam, "CATCH 30 DINOS!", 0.0, 0.74, size=0.95, face=("FFFFFF", "FFE98A"), rim_hex="5A2A00", tilt=0)
+    callout(sc, cam, "?", -0.8, 0.28, size=1.3, face=("FFFFFF", "D9E6FF"), rim_hex="1A1A2A", tilt=-8)
+    callout(sc, cam, "?", 0.8, 0.28, size=1.3, face=("FFFFFF", "D9E6FF"), rim_hex="1A1A2A", tilt=8)
     return render(sc, os.path.join(out, "Thumb3_Collect.png"))
 
 
@@ -94,7 +112,7 @@ def t4_mutations(out):
     canyon(sc, floor=("4FB83A", "43A830"))
     line = (("Spinosaurus", "Golden", -10.5, 7, 45), ("TRex", "Cosmic", 0.0, 9.5, -40), ("Triceratops", "Frost", 10.5, 7, -40))
     for i, (n, m, x, h, r) in enumerate(line):
-        toy(sc, n, (x, 8, 0), rot_z=r, height=h, mutation=m, tag="M%d" % i)
+        toy(sc, n, (x, 13 if n == "TRex" else 6, 0), rot_z=r, height=h * (1.12 if n == "TRex" else 1.0), mutation=m, tag="M%d" % i)
     avatar2(sc, "A", (-10.0, -8.5, 0), rot_z=26, pose="shock", face="wow", outfit="hoodie", shirt="2EC4F0",
             accent="FFFFFF", hair="long", hair_col="F2C26B")
     avatar2(sc, "B", (10.0, -8.5, 0), rot_z=-26, pose="cheer", face="open", outfit="tee", shirt="FF4FA3",
@@ -118,8 +136,8 @@ def t4_pets(out):
             accent="FFFFFF", hair="long", hair_col="8A4A2A", skin="brown")
     avatar2(sc, "C", (7, 1, 0), rot_z=-14, pose="point_l", face="open", outfit="jacket", shirt="2EC4F0",
             accent="FFFFFF", hair="spiky", hair_col="1E1A24", hat="cap", hat_col="FF3B5C")
-    for i, (n, x, y, r, h, m) in enumerate((("Triceratops", -8.5, -2.5, 28, 2.9, None), ("Compy", -2.6, -3.5, 50, 2.6, None),
-                                            ("Stegosaurus", 3.6, -3.5, -50, 3.0, None), ("TRex", 9.5, -2.5, -60, 3.3, "Golden"))):
+    for i, (n, x, y, r, h, m) in enumerate((("Triceratops", -8.4, -2.6, 50, 3.3, None), ("Compy", -2.6, -3.5, 50, 3.0, None),
+                                            ("Stegosaurus", 3.6, -3.5, -50, 3.4, None), ("TRex", 8.6, -2.8, -50, 3.6, "Golden"))):
         toy(sc, n, (x, y, 0), rot_z=r, height=h, mutation=m, tag="P%d" % i)
     sun_and_rim(sc, (0, -2, 3))
     cam = camera(sc, (0, -20, 4.5), (0, 1, 4.6), lens=30, focus=(0, -3, 2.5), fstop=7)

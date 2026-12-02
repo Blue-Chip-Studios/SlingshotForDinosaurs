@@ -63,7 +63,7 @@ end
 
 local Species: { [string]: Species } = {
     Compy = S("Compy", "Compy", "Jungle", "Common", 1, "Small", 2.5, "7ED957", "E8F7C8", "3E8E2F"),
-    Velociraptor = S("Velociraptor", "Velociraptor", "Jungle", "Rare", 3, "Theropod", 4, "D9893B", "F7E2C1", "7A3E12"),
+    Velociraptor = S("Velociraptor", "Velociraptor", "Jungle", "Rare", 3, "Theropod", 4, "8E5BD9", "F1E6FF", "2E1A4D"),
     Parasaurolophus = S("Parasaurolophus", "Parasaurolophus", "Jungle", "Legendary", 10, "Ornithopod", 7, "4FB3A9", "E3F5EC", "E8542F"),
 
     Dilophosaurus = S("Dilophosaurus", "Dilophosaurus", "Swamp", "Common", 5, "Theropod", 5, "A3C14A", "F3F0C8", "E64A8B"),

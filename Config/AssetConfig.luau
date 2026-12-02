@@ -14,13 +14,13 @@ return {
     -- v7+: moving pieces are "<Region>_Head", "_Jaw" or "_Tail", pivoting on hidden "Joint_<Group>" markers.
     Dinos = {
         Compy = 81372307818577, -- toy
-        Velociraptor = 117066151618143, -- toy
+        Velociraptor = 138859923508851, -- toy
         Parasaurolophus = 114095217017407, -- toy
         Dilophosaurus = 81968140126451, -- toy
         Baryonyx = 77057619631525, -- toy
         Spinosaurus = 125579166916587, -- toy
-        Pachycephalosaurus = 122979695419109, -- toy
-        Ankylosaurus = 138117686775601, -- toy
+        Pachycephalosaurus = 87040061604402, -- toy
+        Ankylosaurus = 133773513151440, -- toy
         Triceratops = 120091419654727, -- toy
         Cryolophosaurus = 127534680439472, -- toy
         Therizinosaurus = 79052607520951, -- toy
@@ -28,7 +28,7 @@ return {
         Carnotaurus = 117238501328726, -- toy
         Giganotosaurus = 80612722793624, -- toy
         TRex = 91510875363230, -- toy
-        Protoceratops = 98596047199956, -- toy
+        Protoceratops = 90641637510374, -- toy
         Gallimimus = 135363520039326, -- toy
         Stegosaurus = 103560836939252, -- toy
         Iguanodon = 73450425084727, -- toy
@@ -93,13 +93,13 @@ return {
     Images = {
         -- Dino portraits (reveal card, Index): plush studio renders (plush.py render_plush_portrait)
         Compy = 74593569209038, -- toy
-        Velociraptor = 73026803254737, -- toy
+        Velociraptor = 136438841952890, -- toy
         Parasaurolophus = 81559961786924, -- toy
         Dilophosaurus = 108018304863997, -- toy
         Baryonyx = 126074636160041, -- toy
         Spinosaurus = 71333658767559, -- toy
-        Pachycephalosaurus = 74936225044006, -- toy
-        Ankylosaurus = 140491386123660, -- toy
+        Pachycephalosaurus = 138440601392625, -- toy
+        Ankylosaurus = 123646165042078, -- toy
         Triceratops = 122346584685965, -- toy
         Cryolophosaurus = 100926055005329, -- toy
         Therizinosaurus = 116322880781906, -- toy
@@ -107,7 +107,7 @@ return {
         Carnotaurus = 124211232682084, -- toy
         Giganotosaurus = 117470301047070, -- toy
         TRex = 102192966036809, -- toy
-        Protoceratops = 84687974801532, -- toy
+        Protoceratops = 120653988908741, -- toy
         Gallimimus = 93782180036966, -- toy
         Stegosaurus = 104047566816789, -- toy
         Iguanodon = 133511806755045, -- toy

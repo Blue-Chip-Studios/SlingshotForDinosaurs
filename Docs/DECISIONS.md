@@ -304,3 +304,11 @@ All 30 models and portraits re-uploaded (AssetConfig Dinos + Images).
 
 ## 104. Store icon and thumbnails v4 live (2026-12-02)
 Replaced v3 on place 112349951625680: icon 77723731340942; previews Launch 121151951373618, Cosmic 82377024621021, Collect 79736714795551, Mutations 105728380490574, Pets 127585333422028.
+
+## 105. Species fixes and Collect redesign (2026-12-02)
+- Velociraptor recoloured violet (8E5BD9 / F1E6FF / 2E1A4D): it was the same orange as the T-Rex and read as a small T-Rex.
+- Pachycephalosaurus dome is an ellipsoid growing out of the skull, ringed with dark knobs (the flat pale box read as a chef's hat).
+- Protoceratops frill 1.05 (from 0.75) in red-orange E8542F: it was a tan blob.
+- Ankylosaurus shell is pale armour (Belly) with dark Accent knobs; Magma now glows only on the knobs and club instead of the whole shell.
+- Collect thumbnail redesigned: five dinos on studded rarity-coloured pedestals (Legendary T-Rex raised in the middle), dark mystery silhouettes with "?" at the ends. The previous heap of a dozen overlapping dinos was unreadable at thumbnail size.
+- Mutations: T-Rex pushed back so the Golden Spinosaurus isn't hidden. Pets: larger, Triceratops side-on, Golden T-Rex no longer cut off. Launch: second player fully in frame. Softer rim light on Launch/Collect (it blew the T-Rex head out to white).

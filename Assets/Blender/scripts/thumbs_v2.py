@@ -415,7 +415,7 @@ def ensure_built(name, critter=False):
 THUMB_COLOURS = {
     "TRex": ("5BD14B", "FFF1C9", "FF8A2A"), "Triceratops": ("4FA8FF", "EAF4FF", "FFC531"),
     "Stegosaurus": ("8BD45A", "F2FAD0", "FF6A3D"), "Compy": ("7CFF6A", "EFFFD8", "2FB344"),
-    "Spinosaurus": ("3FC1C9", "E6FBF5", "FFB13B"), "Velociraptor": ("FF9F3A", "FFF0D6", "B5531A"),
+    "Spinosaurus": ("3FC1C9", "E6FBF5", "FFB13B"), "Velociraptor": ("8E5BD9", "F1E6FF", "2E1A4D"),
     "Brachiosaurus": ("6FC8FF", "F0FAFF", "2D8CC9"), "Pteranodon": ("FFB25A", "FFF4E3", "FF5E8A"),
     "Mammoth": ("B98256", "F2DEC4", "6A4229"),
 }

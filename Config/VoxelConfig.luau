@@ -31,15 +31,15 @@ return {
 
     Species = {
         Compy = { Body = c("F7D44A"), Belly = c("FFF6D0"), Accent = c("E0722A") }, -- yellow: green vanished on the jungle floor
-        Velociraptor = { Body = c("E2853A"), Belly = c("FBE6C2"), Accent = c("6E3410") },
+        Velociraptor = { Body = c("8E5BD9"), Belly = c("F1E6FF"), Accent = c("2E1A4D") },
         Parasaurolophus = { Body = c("3FB8B0"), Belly = c("EAF7EE"), Accent = c("E8542F") },
         Dilophosaurus = { Body = c("A9C93E"), Belly = c("F5F1C4"), Accent = c("E64A8B") },
         Baryonyx = { Body = c("4E8F6A"), Belly = c("E8E3C4"), Accent = c("214A32") },
         Spinosaurus = { Body = c("3F7FA0"), Belly = c("DDEBE3"), Accent = c("F0A030") },
         Pachycephalosaurus = { Body = c("B87A48"), Belly = c("F2DCBF"), Accent = c("5C3A22") },
-        Ankylosaurus = { Body = c("9A8058"), Belly = c("E2D4B2"), Accent = c("4E3E2C") },
+        Ankylosaurus = { Body = c("8A6E4A"), Belly = c("E8D9B5"), Accent = c("3E2E1E") },
         Triceratops = { Body = c("5E8FD0"), Belly = c("E6EEF8"), Accent = c("F5C542") },
-        Protoceratops = { Body = c("E0A060"), Belly = c("F9E8CE"), Accent = c("8C4A2F") },
+        Protoceratops = { Body = c("E0A060"), Belly = c("F9E8CE"), Accent = c("E8542F") },
         Gallimimus = { Body = c("F0C24E"), Belly = c("FFF6D8"), Accent = c("C0611C") },
         Stegosaurus = { Body = c("7FB04E"), Belly = c("EDF3D2"), Accent = c("E8633A") },
         Iguanodon = { Body = c("5AA6D2"), Belly = c("E8F5FB"), Accent = c("F2D65E") },

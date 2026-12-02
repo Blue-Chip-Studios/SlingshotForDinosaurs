@@ -140,11 +140,14 @@ def toy_biped(head=1.0, snout=1.0, hunter=True, mouth="teeth", body=1.0, w=1.0, 
         for i in range(4):
             sh.append(bx("Accent", (0, A[1] - 0.6 + i * 0.5, top + 0.4 + 0.45 * (1.5 - abs(i - 1.5))), (0.32, 0.3, 0.5 + 0.45 * (1.5 - abs(i - 1.5))), group=G))
     if "dome" in feats:            # Pachycephalosaurus: big domed skull with knobs
-        # thick pale bony dome with a ring of dark knobs (a body-coloured dome read as a hat)
-        sh.append(bx("Belly", (0, A[1] + 0.1, top + 0.55), (hw * 0.95, hl * 0.9, 0.85), 0.45, group=G))
+        # A rounded bony dome that grows out of the skull (an ellipsoid, so the blocks step down in a
+        # curve), ringed by dark knobs. The old flat pale box on top read as a chef's hat.
+        sh.append(S("ell", "Belly", (0, A[1] + 0.15, top - 0.15), (hw * 1.02, hl * 0.98, 1.25), group=G))
         for sx in (-1, 1):
-            for ky in (-0.6, 0.0, 0.6):
-                sh.append(bx("Accent", (sx * hw * 1.0, A[1] + ky * hl, top + 0.05), (0.22, 0.22, 0.22), group=G))
+            for ky in (-0.75, -0.25, 0.25, 0.75):
+                sh.append(bx("Accent", (sx * hw * 1.02, A[1] + 0.15 + ky * hl, top - 0.35), (0.2, 0.2, 0.2), group=G))
+        for ky in (-1.0, 1.05):
+            sh.append(bx("Accent", (0, A[1] + 0.15 + ky * hl, top - 0.3), (0.2, 0.2, 0.2), group=G))
     if "double_crest" in feats:    # Dilophosaurus
         for sx in (-0.5, 0.5):
             sh.append(bx("Accent", (sx * H, A[1] - 0.5, top + 0.75), (0.14, 1.2 * H, 0.7), 0.06, group=G))
@@ -339,10 +342,12 @@ def toy_quad(kind="cera", head=1.0, body=1.0, w=1.0, tail=1.0, neck="up", horns=
             for sx in (-1, 1):
                 sh.append(S("cap", "EyeWhite", (sx * bh[0], bc[1] + 0.8, bc[2]), (sx * (bh[0] + 1.3), bc[1] + 1.1, bc[2] + 0.5), 0.25, 0.08))
     if kind == "ankylo":
-        sh.append(bx("Accent", (0, bc[1], bc[2] + 0.6), (bh[0] + 0.15, bh[1] + 0.1, bh[2] - 0.1), 0.45))     # armour shell
+        # Pale armour shell studded with dark osteoderm knobs. As one big Accent slab the
+        # whole shell glowed for Magma; now only the knobs and tail club do (lava between the plates).
+        sh.append(bx("Belly", (0, bc[1], bc[2] + 0.6), (bh[0] + 0.15, bh[1] + 0.1, bh[2] - 0.1), 0.45))
         for ky in (-0.66, 0.0, 0.66):
             for kx in (-0.55, 0.0, 0.55):
-                sh.append(bx("Belly", (kx * bh[0], bc[1] + ky * bh[1], bc[2] + bh[2] + 0.55), (0.22, 0.22, 0.18)))
+                sh.append(bx("Accent", (kx * bh[0], bc[1] + ky * bh[1], bc[2] + bh[2] + 0.55), (0.22, 0.22, 0.18)))
         for ky in (-0.7, -0.2, 0.3, 0.8):
             sh.append(bx("EyeWhite", (bh[0] + 0.4, bc[1] + ky * bh[1], bc[2] + 0.2), (0.4, 0.18, 0.18), mirror=True))
         sh.append(bx("Accent", add(tip, (0, 0.5, 0.2)), (0.85, 0.65, 0.55), 0.3, group=T))                 # tail club
@@ -396,7 +401,7 @@ TOY_R = {
     "Pachycephalosaurus": (toy_biped, dict(head=1.0, snout=0.7, hunter=False, mouth="beak", body=0.95, w=1.0, tail=1.0, arms="normal", feats=("dome",), mk="stripes")),
     "Ankylosaurus": (toy_quad, dict(kind="ankylo", head=0.95, body=1.0, w=1.15, tail=1.0)),
     "Triceratops": (toy_quad, dict(kind="cera", head=1.1, body=1.05, w=1.05, horns="tri", frill=1.0)),
-    "Protoceratops": (toy_quad, dict(kind="cera", head=1.1, body=0.9, w=0.95, horns="none", frill=0.75, mk="spots")),
+    "Protoceratops": (toy_quad, dict(kind="cera", head=1.15, body=0.9, w=0.95, horns="none", frill=1.05, mk="spots")),
     "Gallimimus": (toy_biped, dict(head=0.85, snout=0.9, hunter=False, mouth="beak", body=0.85, w=0.8, neck=1.2, tail=1.1, arms="normal", legs=0.85, feats=("feathers",), mk="stripes")),
     "Stegosaurus": (toy_quad, dict(kind="stego", head=0.85, body=1.1, w=1.0, tail=1.15, plates=9)),
     "Iguanodon": (toy_biped, dict(head=0.95, snout=1.0, hunter=False, mouth="beak", body=1.05, w=1.1, neck=0.3, tail=1.0, arms="spike", mk="stripes")),

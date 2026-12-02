@@ -477,10 +477,10 @@ R = {
 
 # Strong, game-readable colour schemes (Body, Belly, Accent). Each area's trio contrasts.
 PAL = {
-    "Compy": ("F7D44A", "FFF6D0", "E0722A"), "Velociraptor": ("E2853A", "FBE6C2", "6E3410"), "Parasaurolophus": ("3FB8B0", "EAF7EE", "E8542F"),
+    "Compy": ("F7D44A", "FFF6D0", "E0722A"), "Velociraptor": ("8E5BD9", "F1E6FF", "2E1A4D"), "Parasaurolophus": ("3FB8B0", "EAF7EE", "E8542F"),
     "Dilophosaurus": ("A9C93E", "F5F1C4", "E64A8B"), "Baryonyx": ("4E8F6A", "E8E3C4", "214A32"), "Spinosaurus": ("3F7FA0", "DDEBE3", "F0A030"),
-    "Pachycephalosaurus": ("B87A48", "F2DCBF", "5C3A22"), "Ankylosaurus": ("9A8058", "E2D4B2", "4E3E2C"), "Triceratops": ("5E8FD0", "E6EEF8", "F5C542"),
-    "Protoceratops": ("E0A060", "F9E8CE", "8C4A2F"), "Gallimimus": ("F0C24E", "FFF6D8", "C0611C"), "Stegosaurus": ("7FB04E", "EDF3D2", "E8633A"),
+    "Pachycephalosaurus": ("B87A48", "F2DCBF", "5C3A22"), "Ankylosaurus": ("8A6E4A", "E8D9B5", "3E2E1E"), "Triceratops": ("5E8FD0", "E6EEF8", "F5C542"),
+    "Protoceratops": ("E0A060", "F9E8CE", "E8542F"), "Gallimimus": ("F0C24E", "FFF6D8", "C0611C"), "Stegosaurus": ("7FB04E", "EDF3D2", "E8633A"),
     "Iguanodon": ("5AA6D2", "E8F5FB", "F2D65E"), "Corythosaurus": ("F2826A", "FFEADF", "2FBFB2"), "Ouranosaurus": ("2EBBA6", "E2FAF5", "FF6FB0"),
     "Cryolophosaurus": ("E8F0F8", "FFFFFF", "2F86E0"), "Therizinosaurus": ("D9A45F", "FFF0D9", "8C4F2B"), "Brachiosaurus": ("5EB4E0", "EEF8FC", "2D6A8C"),
     "Allosaurus": ("B0562C", "F4DCC6", "3B2414"), "Styracosaurus": ("6E9A3A", "EAF1D4", "D94A2B"), "Diplodocus": ("E3A35C", "FCEED6", "7B4FA8"),

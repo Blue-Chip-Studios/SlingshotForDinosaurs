@@ -71,6 +71,8 @@ def toy(sc, name, loc, rot_z=0.0, height=6.0, mutation=None, tag="", jaw=0.0):
         pal = ("8FE3FF", "F2FBFF", "3FA9FF")
     elif mutation == "Magma":
         pal, emit = ("2A1E1C", "5A2A1A", "FF5A1A"), 0.0
+    elif mutation == "Shadow":     # undiscovered: a dark silhouette (eyes stay white), no sparkles
+        pal = ("23233A", "2E2E48", "1A1A2C")
     objs, size = place_voxel(sc, name, (0, 0, 0), rot_z=0, colours=pal, emit=emit, metal=metal)
     if mutation == "Magma":
         for d in objs:
@@ -90,8 +92,8 @@ def toy(sc, name, loc, rot_z=0.0, height=6.0, mutation=None, tag="", jaw=0.0):
     M = Matrix.Translation(Vector(loc)) @ Matrix.Rotation(math.radians(rot_z), 4, "Z") @ Matrix.Scale(k, 4)
     for d in objs:
         d.matrix_world = M @ d.matrix_world
-    if mutation:
-        glow = {"Cosmic": (0.8, 0.5, 1.0), "Golden": (1.0, 0.85, 0.35), "Frost": (0.6, 0.9, 1.0), "Magma": (1.0, 0.5, 0.15)}[mutation]
+    if mutation and mutation != "Shadow":
+        glow ={"Cosmic": (0.8, 0.5, 1.0), "Golden": (1.0, 0.85, 0.35), "Frost": (0.6, 0.9, 1.0), "Magma": (1.0, 0.5, 0.15)}[mutation]
         # A few crisp sparkles around (not over) the dino: too many blew the frame out to white.
         sparkles(sc, Vector(loc) + Vector((0, height * 0.2, height * 0.6)), (height * 0.8, height * 0.3, height * 0.55), int(5 + height * 0.5), glow,
                  (0.03 * height, 0.07 * height), seed=hash(name + tag) % 997)
