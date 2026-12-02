@@ -269,3 +269,11 @@ Significant autonomous (BCDK Recommended) decisions, newest last. Each entry: wh
     - **Chunkier blocks:** cell 0.2 instead of 0.15. At 0.15 the studs read as noise on a phone; chunkier blocks match the category and halve the triangles (about 3.4k on average).
     - **Eyes:** 35% bigger, with a white shine block on each pupil (new Shine region, which mutations never recolour). This is the single biggest gain in charm and readability; the Stegosaurus finally has a visible face.
     - **Portraits:** re-rendered; the pterosaurs are shot from the front and above so their wingspan shows.
+99. **Toxic and phone budget.**
+    - **Toxic:** now a dark purple-black body with acid-green markings and no PointLight. The old lime body, neon markings and green light bloomed into one yellow-green blob and tinted every neighbour.
+    - **Canyon terraces:** they texture only the face toward the canyon (the hidden front and back faces were textured too) and have one grass drip per ledge. Scene went from 4,208 to 3,610 parts and from 4,409 to 2,681 textures.
+    - **Phone check (Galaxy A06 viewport in Studio):** the HUD fits, assets are ready in 0.5s and it holds 60 fps on the dev PC. A real low-end phone still needs a check.
+100. **Art direction check: toy proportions (prototype only, not shipped).**
+    - **Problem:** next to the category leaders, our voxel dinos are still "off". They have realistic anatomy (small heads, long thin tails), curved surfaces that become lumpy staircases, and blocks small relative to the body.
+    - **Prototype:** toy-proportion versions in voxel_species.py (chibi_trex, chibi_trike) are built from flat boxes, with the head about 40% of the height, a short body, stubby legs, huge eyes and blocks about 1/10 of the height. They read instantly, look like collectible toys, and are about 650 triangles instead of 3.5k.
+    - **Next:** converting all 30 waits on the developer's go-ahead.

@@ -169,15 +169,17 @@ local function ApplyMutation(oModel: Model, sMutation: string)
                     o.Material = if bVoxel then Enum.Material.SmoothPlastic else Enum.Material.Basalt
                 end
             elseif sMutation == "Toxic" then
-                -- Radioactive lime with glowing green markings and a sickly yellow belly.
+                -- Toxic: deep purple-black body with acid-green markings. A lime body plus neon
+                -- markings plus a green light used to bloom into one yellow-green blob; contrast reads
+                -- better (and still says "radioactive"). Only the markings glow, softly.
                 if sR == "Accent" then
-                    o.Color = Color3.fromHex("7CFF2E")
-                    o.Material = Enum.Material.Neon
-                    Glow()
+                    o.Color = Color3.fromHex("6CFF2A")
+                    o.Material = if bVoxel then Enum.Material.SmoothPlastic else Enum.Material.Neon
+                    if not bVoxel then Glow() end
                 elseif sR == "Belly" then
-                    o.Color = Color3.fromHex("E6FF5C")
+                    o.Color = Color3.fromHex("B8F53A")
                 else
-                    o.Color = Color3.fromHex("8BE01E"):Lerp(o.Color, 0.15)
+                    o.Color = Color3.fromHex("3B2A4A")
                 end
             elseif sMutation == "Cosmic" then
                 o.Color = o.Color:Lerp(Color3.fromHex("2A1050"), 0.75)
@@ -210,7 +212,8 @@ local function ApplyMutation(oModel: Model, sMutation: string)
     oLight.Color = cTint
     oLight.Range = 10
     oLight.Brightness = if sMutation == "Cosmic" then 1.6 else 0.8
-    oLight.Parent = oRoot
+    -- Toxic's green light washed every neighbour green; its colours carry it on their own.
+    if sMutation ~= "Toxic" then oLight.Parent = oRoot else oLight:Destroy() end
 end
 
 -- Returns a new, anchored model with feet at its pivot's base.

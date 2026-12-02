@@ -199,11 +199,13 @@ local function TerraceWall(oParent: Instance, nSide: number, nX0: number, nZ0: n
             local nX = nSide * (nX0 + t[1] + t[2] / 2)
             local nZ = nZ0 - z - nSeg / 2
             local oBlock = Part({ Name = "Cliff", Size = Vector3.new(t[2], nH, nSeg + 0.05), Position = Vector3.new(nX, nH / 2, nZ), Parent = oParent })
-            Studs(oBlock, { eFace, Enum.NormalId.Front, Enum.NormalId.Back }, cDirt:Lerp(Color3.new(0, 0, 0), (k - 1) * 0.06))
+            -- Only the face toward the canyon is ever seen (segments butt together): one texture, not three.
+            Studs(oBlock, { eFace }, cDirt:Lerp(Color3.new(0, 0, 0), (k - 1) * 0.06))
             local oLedge = Part({ Name = "Ledge", Size = Vector3.new(t[2] + 1.5, 2.5, nSeg + 0.05), Position = Vector3.new(nX - nSide * 0.75, nH + 1.25, nZ), Parent = oParent })
             Studs(oLedge, { Enum.NormalId.Top, eFace }, cLedge)
             -- a couple of grass "drips" hanging over the ledge edge
-            for _ = 1, 2 do
+            -- One grass drip per ledge (two halved the wall budget for a detail seen only up close).
+            for _ = 1, 1 do
                 local nDrip = oRandom:NextInteger(1, 3) * 2.5
                 local oDrip = Part({ Name = "Drip", Size = Vector3.new(1.5, nDrip, 5), Position = Vector3.new(nX - nSide * (t[2] / 2 + 0.75), nH - nDrip / 2, nZ + oRandom:NextNumber(-20, 20)), Parent = oParent })
                 Studs(oDrip, { eFace }, cLedge, false)

@@ -517,3 +517,103 @@ def build_species(name, cell=0.2):
     SPECIES_SCULPT[name] = lambda: shapes
     SPECIES_JOINTS[name] = joints
     return sculpt(name, cell=cell)
+
+
+# ======================================================================= chibi prototype
+def chibi_trex(**k):
+    """Category-style T-Rex: built from boxes, chunky blocks, toy proportions (head ~40% of height,
+    short body, stubby legs, short tail), huge eyes, big toothy grin."""
+    B, G, J, T = "Body", "Head", "Jaw", "Tail"
+    sh = []
+    # body: one chunky box leaning forward, belly panel
+    sh += [S("box", B, (0, 0.4, 3.2), (1.5, 1.9, 1.4), 0.35),
+           S("box", "Belly", (0, -1.0, 2.9), (1.2, 0.6, 1.05), 0.25, paint=True)]
+    # neck block
+    sh.append(S("box", B, (0, -1.4, 4.3), (1.2, 0.8, 1.0), 0.3))
+    # head: big box, snout box, brow
+    A = (0, -2.6, 5.8)
+    sh += [S("box", B, A, (1.55, 1.5, 1.35), 0.35, group=G),
+           S("box", B, (0, -4.3, 5.55), (1.3, 0.9, 0.95), 0.3, group=G),
+           S("box", "Accent", (0, -2.5, 7.15), (1.35, 1.3, 0.22), 0.1, group=G),           # dark brow cap
+           S("box", "Accent", (0.85, -5.0, 6.1), (0.2, 0.2, 0.15), mirror=True, group=G)]  # nostrils
+    # huge eyes with shine
+    sh += [S("box", "EyeWhite", (1.5, -3.1, 6.15), (0.2, 0.6, 0.6), mirror=True, group=G),
+           S("box", "Pupil", (1.62, -3.3, 6.05), (0.18, 0.35, 0.42), mirror=True, group=G),
+           S("box", "Shine", (1.7, -3.45, 6.3), (0.16, 0.16, 0.16), mirror=True, group=G),
+           S("box", "Accent", (1.5, -3.0, 6.85), (0.22, 0.75, 0.14), mirror=True, group=G)]   # angry brow
+    # open mouth: dark inside + white teeth row on upper jaw
+    sh.append(S("box", "Mouth", (0, -4.0, 4.55), (1.1, 1.1, 0.25), 0.1, group=G))
+    for i in range(4):
+        y = -3.3 - i * 0.55
+        sh.append(S("box", "EyeWhite", (0.95, y, 4.45), (0.18, 0.18, 0.3), mirror=True, group=G))
+    # lower jaw, hinged open
+    sh += [S("box", B, (0, -3.9, 3.6), (1.25, 1.25, 0.4), 0.15, group=J),            # jaw dropped wide open
+           S("box", "Belly", (0, -3.9, 3.35), (1.05, 1.05, 0.2), paint=True, group=J),
+           S("box", "Mouth", (0, -3.7, 3.95), (0.85, 0.85, 0.25), group=J),
+           S("box", "Mouth", (0, -3.6, 4.3), (0.9, 0.8, 0.3), group=G)]                 # dark mouth gap               # tongue
+    for i in range(3):
+        y = -3.5 - i * 0.6
+        sh.append(S("box", "EyeWhite", (0.85, y, 4.1), (0.18, 0.18, 0.25), mirror=True, group=J))
+    # tiny arms
+    sh += [S("box", B, (1.45, -1.4, 3.0), (0.3, 0.35, 0.55), 0.1, mirror=True),
+           S("box", "Accent", (1.45, -1.75, 2.55), (0.2, 0.15, 0.15), mirror=True)]
+    # stubby legs + big feet with claws
+    for sx, leg in ((-1, "LegL"), (1, "LegR")):
+        x = sx * 1.05
+        sh += [S("box", leg, (x, 0.6, 2.3), (0.75, 0.95, 1.1), 0.25),
+               S("box", leg, (x, 0.4, 0.8), (0.6, 0.6, 0.8), 0.15),
+               S("box", leg, (x, 0.05, 0.25), (0.75, 0.95, 0.25), 0.1)]
+        for cx in (-0.45, 0.0, 0.45):
+            sh.append(S("box", "Accent", (x + cx, -0.95, 0.2), (0.14, 0.14, 0.2)))
+    # short chunky tail in 3 stepped boxes, with spikes
+    sh += [S("box", B, (0, 2.9, 3.45), (1.1, 1.0, 0.9), 0.25, group=T),
+           S("box", B, (0, 4.7, 3.4), (0.8, 1.0, 0.65), 0.2, group=T),
+           S("box", B, (0, 6.4, 3.3), (0.5, 0.8, 0.42), 0.12, group=T),
+           S("box", B, (0, 7.7, 3.2), (0.28, 0.6, 0.25), 0.06, group=T)]
+    for y, z in ((-0.6, 4.75), (0.6, 4.75), (1.8, 4.65), (2.9, 4.4), (4.4, 4.05)):
+        sh.append(S("box", "Accent", (0, y, z), (0.22, 0.3, 0.3), group=T if y > 2.2 else ""))
+    # back stripes (paint)
+    for y in (-0.4, 0.8, 2.0):
+        sh.append(S("box", "Accent", (0, y, 4.4), (1.7, 0.22, 0.8), paint=True))
+    return sh, {"Head": (0, -1.6, 4.6), "Jaw": (0, -3.0, 4.3), "Tail": (0, 2.2, 3.4)}
+
+
+R["TRexChibi"] = (chibi_trex, {})
+PAL["TRexChibi"] = PAL["TRex"]
+
+
+def chibi_trike(**k):
+    """Category-style Triceratops: chunky box body, big head with a wide frill and three horns,
+    huge eyes, short pillar legs, short tail."""
+    B, G, J, T = "Body", "Head", "Jaw", "Tail"
+    sh = [S("box", B, (0, 0.6, 2.7), (1.7, 2.1, 1.3), 0.4),
+          S("box", "Belly", (0, 0.4, 1.55), (1.4, 1.8, 0.25), paint=True)]
+    for name, x, y in (("LegFL", -1.1, -0.8), ("LegFR", 1.1, -0.8), ("LegBL", -1.1, 2.0), ("LegBR", 1.1, 2.0)):
+        sh += [S("box", name, (x, y, 0.85), (0.55, 0.6, 0.85), 0.15)]
+        for cx in (-0.3, 0.0, 0.3):
+            sh.append(S("box", "Belly", (x + cx, y - 0.65, 0.15), (0.12, 0.08, 0.15)))
+    A = (0, -2.2, 3.4)
+    sh += [S("box", B, A, (1.4, 1.35, 1.2), 0.35, group=G),
+           S("box", B, (0, -3.8, 3.0), (1.0, 0.7, 0.85), 0.3, group=G),
+           S("box", "Accent", (0, -4.6, 2.85), (0.55, 0.35, 0.5), 0.15, group=G),          # beak
+           S("box", "Accent", (0, -0.9, 4.4), (2.4, 0.3, 1.9), 0.4, group=G),              # frill
+           S("box", "Belly", (0, -1.05, 4.4), (1.8, 0.2, 1.4), 0.3, paint=True, group=G)]
+    for i in range(7):                                                                       # frill rim studs
+        a = math.radians(-90 + i * 30)
+        sh.append(S("box", "Body", (math.sin(a) * 2.45, -0.9, 4.4 + math.cos(a) * 1.95), (0.32, 0.32, 0.32), group=G))
+    for sx in (-1, 1):                                                                       # brow horns
+        sh.append(S("cap", "EyeWhite", (sx * 0.7, -2.9, 4.4), (sx * 0.85, -4.4, 5.6), 0.32, 0.12, group=G))
+    sh.append(S("cap", "EyeWhite", (0, -4.0, 3.75), (0, -4.25, 4.75), 0.3, 0.12, group=G))   # nose horn
+    sh += [S("box", "EyeWhite", (1.36, -2.7, 3.55), (0.2, 0.55, 0.55), mirror=True, group=G),
+           S("box", "Pupil", (1.48, -2.88, 3.45), (0.18, 0.32, 0.38), mirror=True, group=G),
+           S("box", "Shine", (1.56, -3.02, 3.68), (0.15, 0.15, 0.15), mirror=True, group=G)]
+    sh.append(S("box", B, (0, -3.4, 2.1), (0.9, 0.9, 0.3), 0.12, group=J))
+    sh += [S("box", B, (0, 3.2, 2.9), (0.9, 0.8, 0.75), 0.25, group=T),
+           S("box", B, (0, 4.3, 2.6), (0.5, 0.6, 0.45), 0.15, group=T)]
+    for y in (-0.6, 0.6, 1.8):
+        sh.append(S("box", "Accent", (0, y, 3.95), (1.8, 0.25, 0.4), paint=True))
+    return sh, {"Head": (0, -1.2, 3.2), "Jaw": (0, -2.8, 2.5), "Tail": (0, 2.6, 2.9)}
+
+
+R["TrikeChibi"] = (chibi_trike, {})
+PAL["TrikeChibi"] = PAL["Triceratops"]
