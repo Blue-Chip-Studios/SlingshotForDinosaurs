@@ -312,3 +312,6 @@ Replaced v3 on place 112349951625680: icon 77723731340942; previews Launch 12115
 - Ankylosaurus shell is pale armour (Belly) with dark Accent knobs; Magma now glows only on the knobs and club instead of the whole shell.
 - Collect thumbnail redesigned: five dinos on studded rarity-coloured pedestals (Legendary T-Rex raised in the middle), dark mystery silhouettes with "?" at the ends. The previous heap of a dozen overlapping dinos was unreadable at thumbnail size.
 - Mutations: T-Rex pushed back so the Golden Spinosaurus isn't hidden. Pets: larger, Triceratops side-on, Golden T-Rex no longer cut off. Launch: second player fully in frame. Softer rim light on Launch/Collect (it blew the T-Rex head out to white).
+
+## 106. Updated store set live (2026-12-02)
+Icon 74675467558125; previews Launch 115784782951290, Cosmic 131364795349559, Collect (rarity pedestals) 123235707622494, Mutations 77497695618643, Pets 89722163290961.
