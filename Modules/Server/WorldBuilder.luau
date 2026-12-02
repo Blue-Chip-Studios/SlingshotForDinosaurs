@@ -311,16 +311,23 @@ local WALL_DETAILS: { [string]: (oParent: Instance, nSide: number) -> ((number, 
             end
         end
     end,
-    -- Glowing crystals growing out of the terrace faces.
+    -- Crystal clusters standing on the ledges: a tall centre shard with smaller ones fanning out and
+    -- leaning toward the canyon. (Small shards stuck flat on the wall read as stray glowing bits.)
     Crystals = function(oParent, nSide)
         return function(nFaceX, nTopY, nZ, iTier, nSeg)
-            if iTier > 2 or oRandom:NextNumber() > 0.45 then return end
-            local vBase = Vector3.new(nFaceX - nSide * 1, oRandom:NextNumber(3, math.max(4, nTopY - 4)), nZ + oRandom:NextNumber(-nSeg * 0.4, nSeg * 0.4))
-            local cGlow = if oRandom:NextNumber() < 0.5 then Color3.fromHex("C27BFF") else Color3.fromHex("FF8BEA")
-            for j = 0, 2 do
-                local nH = 6 - j * 1.6
-                local o = Block(oParent, "Crystal", Vector3.new(1.6, nH, 1.6), vBase + Vector3.new(-nSide * (1.2 + j * 0.6), j * 1.2, (j - 1) * 1.8), cGlow, Enum.Material.Neon)
-                o.CFrame = o.CFrame * CFrame.Angles(0, 0, math.rad(-nSide * (30 + j * 12)))
+            if iTier > 3 or oRandom:NextNumber() > 0.55 then return end
+            local vBase = Vector3.new(nFaceX + nSide * 3, nTopY + 2.5, nZ + oRandom:NextNumber(-nSeg * 0.4, nSeg * 0.4))
+            local cGlow = if oRandom:NextNumber() < 0.5 then Color3.fromHex("B86CFF") else Color3.fromHex("FF7BE0")
+            local cDim = cGlow:Lerp(Color3.new(0.15, 0.05, 0.3), 0.45)
+            local nBig = oRandom:NextNumber(9, 14)
+            -- { lean toward canyon (deg), sideways lean (deg), height share, offset along z }
+            for j, t in { { 8, 0, 1.0, 0 }, { 28, -22, 0.65, -2.6 }, { 30, 20, 0.6, 2.6 }, { 45, -8, 0.4, 0.9 }, { 18, 35, 0.38, -1.2 } } do
+                local nH = nBig * t[3]
+                local nW = if j == 1 then 3 else 2.2
+                local o = Block(oParent, "Crystal", Vector3.new(nW, nH, nW), vBase, if j % 2 == 0 then cDim else cGlow, Enum.Material.Neon)
+                o.CFrame = CFrame.new(vBase + Vector3.new(0, 0, t[4]))
+                    * CFrame.Angles(math.rad(t[2]), 0, math.rad(nSide * t[1]))
+                    * CFrame.new(0, nH / 2 - 0.5, 0)
             end
         end
     end,
@@ -406,7 +413,7 @@ local tBiomeLook = {
         Terrain = Enum.Material.Snow, Feature = Enum.Material.Glacier, FeatureCount = 6, Decor = { "Crystal", 2.5 } },
     Redwood = { Floor = "48B04A", WallDetail = "Vines", CliffTop = "3E9A3A", Wall = "8A5A3A", Prop = "Redwood", Tree = true, PropScale = { 3.6, 5.6 }, Count = 24, Trunk = "8E3B22", Leaves = "1E7A3A",
         Terrain = Enum.Material.LeafyGrass, Decor = { "GrassClump", 3, { Leaves = "2E8B3E" } } },
-    CrystalCaves = { Floor = "6A55B8", WallDetail = "Crystals", Wall = "4A3A7A", Prop = "CrystalCluster", PropScale = { 2.6, 4.8 }, Count = 20, Tint = { Glow = "8E4AD8", RockDark = "2A2240" }, CliffTop = "A97CFF",
+    CrystalCaves = { Floor = "6A55B8", WallDetail = "Crystals", Wall = "4A3A7A", Prop = "CrystalCluster", PropScale = { 2.6, 4.8 }, Count = 20, Tint = { Glow = "5E2CA8", RockDark = "2A2240" }, CliffTop = "A97CFF",
         Terrain = Enum.Material.Rock, Decor = { "Crystal", 2.6, { Ice = "D46BC4" } }, Lights = "C27BFF" },
     Volcano = { Floor = "4A3434", WallDetail = "LavaFalls", Wall = "3B2420", Prop = "LavaRock", Leaves = "FF6A1A", CliffTop = "6A3A2A",
         Terrain = Enum.Material.Asphalt, Feature = Enum.Material.CrackedLava, FeatureCount = 12, Lights = "FF6A1A" },

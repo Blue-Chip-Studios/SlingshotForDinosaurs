@@ -340,3 +340,7 @@ The thrown food, giant slingshot, shop stands and training pads were still the s
 - Area moods (`MOODS` in WeatherController): the camera's area blends its own lighting, atmosphere, colour grade and cloud colour/cover over the weather preset, easing across the last 25% of each area. Volcano ash-orange haze and grey smoke clouds, Crystal Caves dusky purple, Swamp misty green, Badlands warm, Coral Coast clear blue, Ice Age cold, Redwood forest-green haze. During weather events the area adds 30% on top, so Meteor Storm / Ice Age still read. ClockTime stays weather-driven.
 - Crystal prop glow tints darkened (they bloomed to white in the dimmer purple light).
 - Budget: ~5.1k parts, 3.8k textures, 11.4k instances; 60 fps in Studio. Vines / icicles thinned after a first pass hit 6k parts.
+
+## 111. Phone check after the environment passes; crystal fixes (2026-12-02)
+- Galaxy A06 simulator (705x338): 60 fps on the rim and through a full camera fly-through of all ten areas (worst single frame 30 ms); texture memory 67 MB; HUD and Welcome Back popup fit. One early sample read 15 fps right after load and didn't reproduce (60 fps with and without the canyon on re-runs), so it was Studio warming up, not the scene. Still unverified on a physical phone.
+- Wall review: Coral Coast cascades and Redwood vines read well. Crystal Caves crystals were small shards flat on the wall (read as stray glowing bits): now 5-shard clusters standing on the ledges and leaning out. The big CrystalCluster props' neon glow darkened to 5E2CA8 (it bloomed into a magenta blob).
