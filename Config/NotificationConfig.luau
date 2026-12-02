@@ -25,11 +25,11 @@ return {
         -- Scheduled (see Schedule below). Create each string in Creator Dashboard >
         -- Engagement > Notifications with exactly this text, then paste its id here.
         -- "🎁 Your Day {day} reward is ready: {reward}! Keep your streak going."
-        DailyReady = { MessageId = "", Params = { "day", "reward" } },
+        DailyReady = { MessageId = "546087a3-147a-8b48-83e0-9bcffd69b67f", Params = { "day", "reward" } },
         -- "🦖 Your dino park is full of cash! Come collect it."
-        ParkFull = { MessageId = "", Params = {} },
+        ParkFull = { MessageId = "f84c0224-332e-2b47-aaef-3beb33b80d75", Params = {} },
         -- "✨ A new limited dino just arrived: {dino}! Only here for a short time."
-        NewExclusive = { MessageId = "", Params = { "dino" } },
+        NewExclusive = { MessageId = "2962c38d-2570-8042-bd18-0d9630b2ecf6", Params = { "dino" } },
     },
 
     --[[

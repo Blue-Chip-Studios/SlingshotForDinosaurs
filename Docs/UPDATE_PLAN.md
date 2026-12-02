@@ -112,11 +112,7 @@ Group description (set in the group settings): "Official group for Slingshot For
 
 ## 7. Pending setup (do when unblocked)
 
-- [ ] **Notification messages:** give the API key in `.env` the permission `universe.notification-string:write`, then run `bash Tools/create_notifications.sh` and paste the 3 ids into `Config/NotificationConfig.luau` (or create them by hand in Creator Dashboard > Engagement > Notifications):
-  - DailyReady: "🎁 Your Day {day} reward is ready: {reward}! Keep your streak going."
-  - ParkFull: "🦖 Your dino park is full of cash! Come collect it."
-  - NewExclusive: "✨ A new limited dino just arrived: {dino}! Only here for a short time."
-  Sending also needs the `NotificationsKey` Roblox Secret (an Open Cloud key with `user.user-notification:write`). Without it nothing is queued.
+- [ ] **Notifications secret:** the 3 scheduled messages exist (ids in `Config/NotificationConfig.luau`). Sending needs the `NotificationsKey` Roblox Secret (an Open Cloud key with `user.user-notification:write`); without it nothing is queued.
 - [ ] **Maturity questionnaire:** complete it so the rating can be All Ages / 9+ (13+ hides the game from most of the target audience).
 - [ ] **Badges:** add the API key permission `legacy-badges` (create/manage) for this universe, then run `bash Assets/Blender/scripts/create_badges.sh` and paste the ids into `Config/BadgeConfig.luau`.
 - [ ] **Group description:** paste the text from section 6.
