@@ -453,3 +453,8 @@ Simulated with the real `CatchRoller` and config tables in Studio (40k rolls per
 - **Sim:** purchases now land at ~47-75 min; the Volcano moves from ~110 to ~88-100 min; players arrive a little short of the 100B rebirth, which gives a short savings goal after the Volcano. Weights 6 (400B) is mostly for later runs, where rebirth income bonuses apply.
 - Verified in Studio (Studio-only `QA_Cash` admin action, 1T): all tiers buy in order, owned tiers are refused, cash drops by exactly 575B, training on the Pebble pad ran at 1 x 2.3 x 2 (Double Power pass on the test account), and the tab shows each tier's tinted dumbbell.
 - **Icon fix found while doing this:** the uploaded `Icon_Muscle` (the TRAIN button) was still the old flexed arm, which the moderation rule in #115 says to avoid. The builder had been changed to a dumbbell but the image was never re-uploaded. Now replaced with the block dumbbell; `Icon_Weights` is a white version tinted per tier.
+
+## 123. Store icon and thumbnails v5 live (2026-12-03)
+- Re-rendered with the rebuilt dinos (`thumbs_v5.py`, output `Assets/Exports/Thumbnails/v5`). The new T-Rex is about 2.3x as long as it is tall, so the Icon, Cosmic, Mutations and Pets shots were re-framed (head in frame, players not covered). The icon no longer uses `toy(jaw=)`, which detached the new jaw; the mouth is open in the model.
+- Set via `set_place_media.sh`. Icon image 76012206125673; previews (Launch, Cosmic, Collect, Mutations, Pets): 74382258627419, 73238171790951, 70711963412246, 100949600789043, 127338196739731.
+- Previous (v4) for rollback: icon 74675467558125; previews 125174061055581, 131364795349559, 111482075219218, 77497695618643, 89722163290961.
