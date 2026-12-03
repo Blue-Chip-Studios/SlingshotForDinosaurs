@@ -413,3 +413,10 @@ Fresh-save playthrough plus Galaxy A06, iPhone 13, iPhone 17 Pro and iPad 10th g
 - **Stegosaurus** (`toy_stego`): arched back peaking over the hips, small low head, shorter front legs, two alternating rows of broad kite plates (the old plates fused into one wall and read as a sail), visible 4-spike thagomizer.
 - **Spinosaurus**: the sail now spans the whole back with an arch (it had shrunk to a post after the body was lengthened). Same code reshapes Ouranosaurus.
 - Training animations kept: dino-themed workouts (bone lift, egg juggling, T-Rex arms, lifting a plush Compy) fit the playful tone.
+
+## 117. Ten more dinos rebuilt (2026-12-03)
+- **Horned family** shares `toy_trike` with a `style`: Protoceratops (small, no brow horns, beak and a plain frill), Styracosaurus (big nose horn and long frill spikes), Kosmoceratops (frill rim of curled hooks), Regaliceratops (crown of broad frill plates). Each one reads as a different animal from the side.
+- **Kentrosaurus** uses `toy_stego` with `kentro`: plates on the front half that become long paired spikes over the hips and tail.
+- **Ankylosaurus** (`toy_ankylo`): wide low body with bands of armour studs, side spikes and a big tail club.
+- **Sauropods** (`toy_sauro`): Brachiosaurus (neck up, front legs taller, nasal crest), Diplodocus (long low neck and whip tail), Amargasaurus (double row of neck spines), Mamenchisaurus (very long upright neck with bands).
+- Rule: any cap narrower than about half a block (radius under 0.2) disappears when voxelised, so horns, spikes and spines are at least 0.2.
