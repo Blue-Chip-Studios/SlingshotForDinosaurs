@@ -1,7 +1,7 @@
 --[[
     WeatherServer
     -------------
-    The 20-minute world cycle (15 min clear + 5 min event, alternating
+    The 8-minute world cycle (5 min clear + 3 min event, alternating
     Meteor Storm / Ice Age), plus overrides from the Admin panel and the
     Server Meteor Storm product, and the admin server-luck boost.
 

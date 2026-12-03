@@ -13,13 +13,13 @@ return {
     -- Dinosaur models: MeshParts named Body / Belly / Accent / EyeWhite / Pupil / Leg*, facing -Z.
     -- v7+: moving pieces are "<Region>_Head", "_Jaw" or "_Tail", pivoting on hidden "Joint_<Group>" markers.
     Dinos = {
-        Compy = 81372307818577, -- toy
-        Velociraptor = 130128586643033, -- toy
+        Compy = 123456408244294, -- toy
+        Velociraptor = 110573459332268, -- toy
         Parasaurolophus = 117531356859341, -- toy
         Dilophosaurus = 71265515783506, -- toy
         Baryonyx = 85300341664014, -- toy
         Spinosaurus = 112176798675841, -- toy
-        Pachycephalosaurus = 87040061604402, -- toy
+        Pachycephalosaurus = 134611731791151, -- toy
         Ankylosaurus = 95606328722806, -- toy
         Triceratops = 127428818993248, -- toy
         Cryolophosaurus = 135747704079836, -- toy
@@ -37,14 +37,14 @@ return {
         Allosaurus = 115150173401369, -- toy
         Styracosaurus = 123440113100001, -- toy
         Diplodocus = 115166071228563, -- toy
-        Microraptor = 99567229026663, -- toy
+        Microraptor = 97585888053142, -- toy
         Kentrosaurus = 88234708647341, -- toy
         Amargasaurus = 140063203083328, -- toy
         Pteranodon = 120033423858886, -- toy
-        Archaeopteryx = 137952909058389, -- toy
+        Archaeopteryx = 134252607688067, -- toy
         Quetzalcoatlus = 110602126262620, -- toy
         -- secret Mythic dinos (one per area)
-        Dracorex = 86021215397968, -- toy
+        Dracorex = 100169640119343, -- toy
         Concavenator = 132277469180255, -- toy
         Kosmoceratops = 84541536493033, -- toy
         Deinocheirus = 129658208517961, -- toy
@@ -103,13 +103,13 @@ return {
     -- Images (rbxassetid) for UI icons / portraits.
     Images = {
         -- Dino portraits (reveal card, Index): plush studio renders (plush.py render_plush_portrait)
-        Compy = 74593569209038, -- toy
-        Velociraptor = 107707919847740, -- toy
+        Compy = 112219586234283, -- toy
+        Velociraptor = 136387585007972, -- toy
         Parasaurolophus = 139001653462463, -- toy
         Dilophosaurus = 115482748491081, -- toy
         Baryonyx = 130538653955634, -- toy
         Spinosaurus = 75389618522313, -- toy
-        Pachycephalosaurus = 138440601392625, -- toy
+        Pachycephalosaurus = 120521665526370, -- toy
         Ankylosaurus = 138982903811408, -- toy
         Triceratops = 118358700482679, -- toy
         Cryolophosaurus = 134577880121648, -- toy
@@ -127,13 +127,13 @@ return {
         Allosaurus = 103878235576555, -- toy
         Styracosaurus = 86666906743905, -- toy
         Diplodocus = 119485391187351, -- toy
-        Microraptor = 114830608121343, -- toy
+        Microraptor = 90223267378772, -- toy
         Kentrosaurus = 71454966285464, -- toy
         Amargasaurus = 78059725395688, -- toy
         Pteranodon = 86321239839094, -- toy
-        Archaeopteryx = 94689143311064, -- toy
+        Archaeopteryx = 83975672417602, -- toy
         Quetzalcoatlus = 81128840107052, -- toy
-        Dracorex = 92783911173105, -- toy
+        Dracorex = 75469460024048, -- toy
         Concavenator = 90458464841598, -- toy
         Kosmoceratops = 78623256106366, -- toy
         Deinocheirus = 134405326912051, -- toy

@@ -2,14 +2,14 @@
 --[[
     WeatherConfig
     -------------
-    20-minute world cycle: CycleSeconds long, the event fills the last
+    8-minute world cycle: CycleSeconds long, the event fills the last
     EventSeconds. Event types alternate by cycle index. Mutation multipliers
     are applied to the base chance before luck.
 ]]
 
 return {
-    CycleSeconds = 20 * 60,
-    EventSeconds = 5 * 60,
+    CycleSeconds = 8 * 60, -- 5 min clear + 3 min event (was 15 + 5: players waited too long)
+    EventSeconds = 3 * 60,
     Order = { "MeteorStorm", "IceAge" },
     PurchasedStormSeconds = 5 * 60,
 
