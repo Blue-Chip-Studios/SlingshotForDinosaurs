@@ -48,9 +48,19 @@ local RarityWeights = {
     Common = 70,
     Rare = 25,
     Legendary = 5,
-    Mythic = 0.4, -- the secret per-area Mythic (Biome.Mythic), on top of the 100
+    Mythic = 0.25, -- the secret per-area Mythic (Biome.Mythic), on top of the 100 (1 in 400 at base luck)
 }
 local RarityOrder = { "Common", "Rare", "Legendary", "Mythic" }
+
+-- How strongly catch luck applies to each roll: effective luck = luck ^ power. Species rarity (Rare,
+-- Legendary) takes full luck so better bait clearly finds rarer dinos; Mythics, sizes and mutations are
+-- softened so they stay special (with full luck ~95% of mid-game catches were mutated and a "secret"
+-- Mythic turned up every few minutes).
+local LuckPower = { Mythic = 0.5, Size = 0.6, Mutation = 0.4 }
+
+-- An evolved dino (3 matching merged into 1 of the next size) earns this much more, so evolving never
+-- lowers income (3 Tiny = 1.5, 1 Normal = 1.0 x 1.5) and still frees two park slots.
+local EvolveIncomeBonus = 1.5
 
 local function c(hex: string): Color3
     return Color3.fromHex(hex)
@@ -104,7 +114,7 @@ local Species: { [string]: Species } = {
     Archaeopteryx = S("Archaeopteryx", "Archaeopteryx", "SkyIslands", "Rare", 6000000, "Flyer", 3.2, "3FA0E0", "F4FAFF", "F5C542"),
     Quetzalcoatlus = S("Quetzalcoatlus", "Quetzalcoatlus", "SkyIslands", "Legendary", 20000000, "Flyer", 12, "E8E2D0", "FFFFFF", "E0503A"),
 
-    -- Secret Mythic dinos: one per area (Biome.Mythic), a 0.4% catch luck can boost, worth 30x the
+    -- Secret Mythic dinos: one per area (Biome.Mythic), a 0.25% catch (luck boosts it, softened), worth 30x the
     -- area's Common. Shown as "???" in the Index until caught; sparkle aura in game.
     Dracorex = S("Dracorex", "Dracorex", "Jungle", "Mythic", 30, "Ornithopod", 6.5, "2ED47A", "F0FFF4", "FFD23F"),
     Concavenator = S("Concavenator", "Concavenator", "Swamp", "Mythic", 150, "Theropod", 7, "1FA3A3", "E6FFF9", "FF4FA3"),
@@ -167,6 +177,7 @@ return {
     Species = Species,
     RarityWeights = RarityWeights,
     RarityOrder = RarityOrder,
+    LuckPower = LuckPower,
     Sizes = Sizes,
     Mutations = Mutations,
     GetSize = function(sId: string) return find(Sizes, sId) end,
@@ -174,13 +185,14 @@ return {
     GetBiomeIndex = GetBiomeIndex,
     GetBiome = function(nMeters: number): Biome return Biomes[GetBiomeIndex(nMeters)] end,
     -- Cash per second for one dino entry (before passes).
-    GetIncome = function(tDino: { Species: string, Size: string, Mutation: string }): number
+    EvolveIncomeBonus = EvolveIncomeBonus,
+    GetIncome = function(tDino: { Species: string, Size: string, Mutation: string, Evolved: boolean? }): number
         local tSpecies = Species[tDino.Species]
         local tSize = find(Sizes, tDino.Size)
         local tMut = find(Mutations, tDino.Mutation)
         if not (tSpecies and tSize and tMut) then
             return 0
         end
-        return tSpecies.Income * tSize.Cash * tMut.Cash
+        return tSpecies.Income * tSize.Cash * tMut.Cash * (if tDino.Evolved then EvolveIncomeBonus else 1)
     end,
 }

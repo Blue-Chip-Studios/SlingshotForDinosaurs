@@ -82,9 +82,12 @@ local mGuide = Module()
 
 function mGuide.PreloadAsync(self)
     Remote:GetEvent("Announcement"):OnClientEvent(function(t)
-        Announce(t.Text, t.Kind, t.Mutation)
-        -- Your own catch already has its reveal sounds; other players' catches ping at most every 3s.
+        -- Your own catch already has its reveal card: the "<you> caught a ..." toast only covered it.
         local bMine = t.UserId == Players.LocalPlayer.UserId
+        if not (bMine and t.Kind == "Catch") then
+            Announce(t.Text, t.Kind, t.Mutation)
+        end
+        -- Your own catch already has its reveal sounds; other players' catches ping at most every 3s.
         if (t.Kind == "Event" or t.Kind == "Mythic") and not bMine then
             SoundController:Play("Event")
         elseif t.Kind == "Catch" and not bMine and os.clock() - nLastCatchPing > 3 then

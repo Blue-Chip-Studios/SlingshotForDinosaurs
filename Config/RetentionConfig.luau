@@ -88,7 +88,7 @@ return {
     -- bonuses, so the next run is faster (simulator: Volcano 102 min -> 79 min after 1 -> 54 min after 3).
     Rebirth = {
         RequiredMeters = 1100000, -- must have reached the Volcano
-        BaseCost = 20000000000,
+        BaseCost = 100000000000, -- 100B: at 20B the QA sim reached the Volcano with 20-30x the cost already saved
         CostGrowth = 4, -- cost = BaseCost * CostGrowth^rebirths
         IncomePerRebirth = 0.5, -- +50% income per rebirth
         PowerPerRebirth = 0.3, -- +30% training gain per rebirth

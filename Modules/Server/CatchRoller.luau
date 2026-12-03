@@ -21,7 +21,14 @@ local function Lucky(p: number, nLuck: number): number
     return 1 - (1 - math.clamp(p, 0, 1)) ^ math.max(nLuck, 0)
 end
 
--- tOptions: { Id, Chance, Default? }[]. Returns the chosen Id.
+-- Luck is softened per roll (DinoConfig.LuckPower): luck^power. Full luck on mutations made almost
+-- every catch mutated at mid-game baits, so a mutation stopped feeling special.
+local function Soft(nLuck: number, sKind: string): number
+    local nPow = (DinoConfig.LuckPower and DinoConfig.LuckPower[sKind]) or 1
+    return math.max(nLuck, 0) ^ nPow
+end
+
+-- tOptions: { Id, Chance, Default?, LuckKind? }[]. Returns the chosen Id.
 local function Pick(tOptions: { any }, nLuck: number, tMultipliers: { [string]: number }?): string
     local tLucky = {}
     local nLuckyTotal = 0
@@ -30,7 +37,8 @@ local function Pick(tOptions: { any }, nLuck: number, tMultipliers: { [string]: 
         if t.Default then
             nDefaultBase += t.Chance
         else
-            local p = Lucky(t.Chance * ((tMultipliers and tMultipliers[t.Id]) or 1), nLuck)
+            local nL = if t.LuckKind then Soft(nLuck, t.LuckKind) else nLuck
+            local p = Lucky(t.Chance * ((tMultipliers and tMultipliers[t.Id]) or 1), nL)
             tLucky[t.Id] = p
             nLuckyTotal += p
         end
@@ -71,17 +79,17 @@ function CatchRoller.RollSpecies(sBiomeId: string, nLuck: number, bForceLegendar
         { Id = tBiome.Species[1], Chance = DinoConfig.RarityWeights.Common / 100, Default = true },
         { Id = tBiome.Species[2], Chance = DinoConfig.RarityWeights.Rare / 100 },
         { Id = tBiome.Species[3], Chance = DinoConfig.RarityWeights.Legendary / 100 },
-        tBiome.Mythic and { Id = tBiome.Mythic, Chance = DinoConfig.RarityWeights.Mythic / 100 } or nil,
+        tBiome.Mythic and { Id = tBiome.Mythic, Chance = DinoConfig.RarityWeights.Mythic / 100, LuckKind = "Mythic" } or nil,
     }
     return Pick(tOptions, nLuck)
 end
 
 function CatchRoller.RollSize(nLuck: number): string
-    return Pick(DinoConfig.Sizes, nLuck)
+    return Pick(DinoConfig.Sizes, Soft(nLuck, "Size"))
 end
 
 function CatchRoller.RollMutation(nLuck: number, tEventMultipliers: { [string]: number }?): string
-    return Pick(DinoConfig.Mutations, nLuck, tEventMultipliers)
+    return Pick(DinoConfig.Mutations, Soft(nLuck, "Mutation"), tEventMultipliers)
 end
 
 -- Odds table for display (reroll potion disclosure). Returns { {Id, Chance} } at the given luck.
@@ -89,6 +97,7 @@ function CatchRoller.MutationOdds(nLuck: number, tEventMultipliers: { [string]: 
     local tOut = {}
     local nTotal = 0
     local nDefault = 0
+    nLuck = Soft(nLuck, "Mutation")
     for _, t in DinoConfig.Mutations do
         if not t.Default then
             local p = Lucky(t.Chance * ((tEventMultipliers and tEventMultipliers[t.Id]) or 1), nLuck)

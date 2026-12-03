@@ -190,7 +190,7 @@ function M.Evolve(scope)
         Size = UDim2.fromOffset(1000, 620),
         OnClose = Nav.Close,
         [Children] = {
-            UI.Text(scope, { Text = "Merge 3 matching dinos (same species, size and mutation) into ONE bigger dino. Frees 2 park slots!",
+            UI.Text(scope, { Text = "Merge 3 matching dinos (same species, size and mutation) into ONE bigger dino with +50% income. Never earns less, and frees 2 park slots!",
                 TextSize = 20, Color = Theme.Ink, NoStroke = true, Font = Theme.Body, TextWrapped = true, Size = UDim2.new(1, 0, 0, 50) }),
             scope:New("ScrollingFrame")({
                 Name = "Grid",

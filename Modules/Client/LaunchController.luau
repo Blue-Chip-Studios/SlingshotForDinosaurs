@@ -57,6 +57,7 @@ local nChargeStart: number? = nil
 local bBusy = false -- requesting / presenting
 local oCameraConnection: RBXScriptConnection? = nil
 local cfCamera: CFrame? = nil
+local cfBeforeLaunch: CFrame? = nil -- the view the player launched from, restored when the flight ends
 
 local function Root(): BasePart?
     local oCharacter = oPlayer.Character
@@ -231,6 +232,7 @@ local function StartFollowCam()
     local oCamera = Workspace.CurrentCamera
     oCamera.CameraType = Enum.CameraType.Scriptable
     cfCamera = oCamera.CFrame
+    cfBeforeLaunch = oCamera.CFrame
     if oCameraConnection then oCameraConnection:Disconnect() end
     oCameraConnection = RunService.RenderStepped:Connect(function(nDt)
         local tF = tFlight
@@ -256,6 +258,13 @@ local function StopFollowCam()
     local oCamera = Workspace.CurrentCamera
     oCamera.FieldOfView = 70
     oCamera.CameraType = Enum.CameraType.Custom
+    -- Back to the view the player launched from. Without this the normal camera resumed from wherever the
+    -- catch reveal left it (often facing sideways), and since aim follows the camera the next launch went
+    -- into the wall unless the player turned the camera back by hand (QA pass on a phone).
+    if cfBeforeLaunch then
+        oCamera.CFrame = cfBeforeLaunch
+        cfBeforeLaunch = nil
+    end
 end
 
 -- ===== Flight =====

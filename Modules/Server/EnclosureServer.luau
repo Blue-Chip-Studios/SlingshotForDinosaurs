@@ -33,7 +33,7 @@ local CatchRoller = require(ServerStorage.ServerModules.CatchRoller)
 
 local FULL_CHOICE_TIMEOUT = 30
 
-type Dino = { Id: number, Species: string, Size: string, Mutation: string, CaughtAt: number }
+type Dino = { Id: number, Species: string, Size: string, Mutation: string, CaughtAt: number, Evolved: boolean? }
 
 -- Pending catches waiting for the player's "replace or sell" answer.
 local tPendingFull: { [Player]: { tDino: Dino, nExpires: number } } = {}
@@ -231,7 +231,7 @@ function mEnclosure.PreloadAsync(self)
                     local tOut = {}
                     for _, d in t do
                         if not tRemove[d.Id] then
-                            if d.Id == tKeep.Id then d.Size = sNew end
+                            if d.Id == tKeep.Id then d.Size = sNew d.Evolved = true end
                             table.insert(tOut, d)
                         end
                     end
