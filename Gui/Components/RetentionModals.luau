@@ -281,7 +281,7 @@ function M.Rebirth(scope)
                 TextSize = 30, Color = Theme.Ink, NoStroke = true, Size = UDim2.new(1, 0, 0, 80),
             }),
             UI.Text(scope, {
-                Text = "Starts a new run: resets cash, Power, slingshot, bait and your park.\nYou KEEP your best dino, the Index, park slots, limited dinos and passes.",
+                Text = "Starts a new run: resets cash, Power, slingshot, bait, weights and your park.\nYou KEEP your best dino, the Index, park slots, limited dinos and passes.",
                 TextSize = 22, Color = Theme.Ink, NoStroke = true, Font = Theme.Body, Position = UDim2.fromOffset(0, 90), Size = UDim2.new(1, 0, 0, 60),
             }),
             UI.Text(scope, {

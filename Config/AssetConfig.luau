@@ -162,7 +162,8 @@ return {
         Icon_Gear = 71629062417460, -- block
         Icon_Gift = 87100163003433, -- block
         Icon_Meteor = 96213345941364, -- block
-        Icon_Muscle = 131216187623689, -- block
+        Icon_Muscle = 139184271075301, -- block dumbbell (the old flexed arm was replaced: moderation rule, DECISIONS #115)
+        Icon_Weights = 86103126979647, -- block, white dumbbell tinted per Weights tier
         Icon_Potion = 80933559287703, -- block
         Icon_Power = 108901457813921, -- block
         Icon_Star = 112599760328237, -- block

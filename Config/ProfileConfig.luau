@@ -18,6 +18,7 @@ return {
         Power = 10,
         Slingshot = "Twig",
         Bait = "Berries",
+        Weights = "BareHands",
         SlotTier = 1,
         Dinos = {}, -- array of { Id, Species, Size, Mutation, CaughtAt }
         NextDinoId = 1,

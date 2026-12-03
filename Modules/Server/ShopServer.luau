@@ -1,7 +1,7 @@
 --[[
     ShopServer
     ----------
-    Cash purchases for the three upgrade tracks (slingshots, bait, enclosure
+    Cash purchases for the upgrade tracks (slingshots, bait, weights, enclosure
     slots). Owning a tier means owning every tier below it, so the profile
     only stores the current tier id. Robux skips are handled by
     MonetizationServer, which calls Grant* here after a receipt.
@@ -33,6 +33,7 @@ end
 local tTracks = {
     Slingshot = { List = ShopConfig.Slingshots, Key = "Slingshot" },
     Bait = { List = ShopConfig.Bait, Key = "Bait" },
+    Weights = { List = ShopConfig.Weights, Key = "Weights" },
 }
 
 local mShop = Module()

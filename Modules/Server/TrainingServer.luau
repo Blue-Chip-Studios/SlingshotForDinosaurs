@@ -17,6 +17,14 @@ local WorldLayout = require(ReplicatedStorage.Shared.WorldLayout)
 local GameConfig = require(ReplicatedStorage.Config.GameConfig)
 local ShopConfig = require(ReplicatedStorage.Config.ShopConfig)
 
+-- Training multiplier from the Weights shop track (1 when none owned).
+local function WeightsMultiplier(sId: string?): number
+    for _, t in ShopConfig.Weights do
+        if t.Id == sId then return t.Training end
+    end
+    return 1
+end
+
 local PlayerDataServer = require(ServerStorage.ServerModules.PlayerDataServer)
 local AnalyticsServer = require(ServerStorage.ServerModules.AnalyticsServer)
 local FTUEServer = require(ServerStorage.ServerModules.FTUEServer)
@@ -41,6 +49,7 @@ local function Train(oPlayer: Player, iPad: number, nShare: number?): boolean
     local tPasses = PlayerDataServer:Get(oPlayer, "Passes") or {}
     -- nShare: 1 for the passive tick, GameConfig.TrainTapFraction for a tap.
     local nGain = tPad.PowerPerTick * (nShare or 1) * (if tPasses.DoublePower then 2 else 1) * RetentionServer:GetPowerBonus(oPlayer)
+        * WeightsMultiplier(PlayerDataServer:Get(oPlayer, "Weights"))
     PlayerDataServer:Set(oPlayer, "Power", nPower + nGain)
     FTUEServer:Reach(oPlayer, "FirstTrain")
     RetentionServer:Track(oPlayer, "Train", 1)

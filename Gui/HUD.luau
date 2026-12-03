@@ -47,7 +47,8 @@ local function NextAffordable(use): boolean
         return false
     end
     local tNextSlot = ShopConfig.Slots[use(V.SlotTier) + 1]
-    return Check(ShopConfig.Slingshots, use(V.Slingshot)) or Check(ShopConfig.Bait, use(V.Bait)) or (tNextSlot ~= nil and nCash >= tNextSlot.Price)
+    return Check(ShopConfig.Slingshots, use(V.Slingshot)) or Check(ShopConfig.Bait, use(V.Bait)) or Check(ShopConfig.Weights, use(V.Weights))
+        or (tNextSlot ~= nil and nCash >= tNextSlot.Price)
 end
 
 -- True when any of today's quests (or the weekly) is finished but not claimed.

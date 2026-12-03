@@ -7,6 +7,7 @@
         Bait       = luck multiplier
         Slots      = enclosure capacity
         Pads       = training power per tick (unlocked by Power, free)
+        Weights    = training multiplier (cash, reset on rebirth)
     Robux = developer product price for the skip; the shop only offers a
     Robux skip for the next RobuxSkipAhead tiers. ProductKey names a
     MonetizationConfig product.
@@ -47,6 +48,18 @@ return {
         { Slots = 18, Price = 2000000000 },
     },
     VIPExtraSlots = 4,
+
+    -- Weights: multiply training gain. A late-game cash sink between the last slingshot and rebirth
+    -- (the QA sim had nothing to buy from ~75 min to the Volcano). Reset on rebirth like slingshots.
+    -- Icon: Icon_Weights (white dumbbell) tinted with Color.
+    Weights = {
+        { Id = "BareHands", Name = "Bare Hands", Training = 1, Price = 0, Color = Color3.fromHex("D9C3A5") },
+        { Id = "Stone", Name = "Stone Weights", Training = 1.2, Price = 3000000000, Color = Color3.fromHex("A8A29A") },
+        { Id = "Bone", Name = "Bone Weights", Training = 1.4, Price = 12000000000, Color = Color3.fromHex("F2EAD3") },
+        { Id = "Amber", Name = "Amber Weights", Training = 1.65, Price = 40000000000, Color = Color3.fromHex("FFB238") },
+        { Id = "Obsidian", Name = "Obsidian Weights", Training = 1.95, Price = 120000000000, Color = Color3.fromHex("5B4E7A") },
+        { Id = "Meteor", Name = "Meteor Weights", Training = 2.3, Price = 400000000000, Color = Color3.fromHex("A35BFF") },
+    },
 
     -- Power per tick while standing on a pad (taps add GameConfig.TrainTapFraction of this each).
     -- Power is the main gate all game: each area needs ~2.5x the previous Power.

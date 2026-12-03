@@ -97,13 +97,14 @@ end
 local function TrackList(sKind: string)
     if sKind == "Slingshot" then return ShopConfig.Slingshots end
     if sKind == "Bait" then return ShopConfig.Bait end
+    if sKind == "Weights" then return ShopConfig.Weights end
     return nil
 end
 
 local function CurrentTier(use, sKind: string): number
     if sKind == "Slots" then return use(V.SlotTier) end
     local tList = TrackList(sKind) :: { any }
-    local sId = use(if sKind == "Slingshot" then V.Slingshot else V.Bait)
+    local sId = use(if sKind == "Slingshot" then V.Slingshot elseif sKind == "Weights" then V.Weights else V.Bait)
     for i, t in tList do
         if t.Id == sId then return i end
     end
@@ -121,9 +122,11 @@ local function ShopItemCard(scope, sKind: string, iTier: number, tItem)
         return Purchasable(tProduct) and iTier > iCurrent and iTier <= iCurrent + ShopConfig.RobuxSkipAhead
     end)
     local sName = if sKind == "Slots" then `{tItem.Slots} Slots` else tItem.Name
-    local sStat = if sKind == "Slingshot" then `{tItem.Multiplier}x Distance` elseif sKind == "Bait" then `{tItem.Luck}x Luck` else "Park capacity"
-    -- Blender icons: one per slingshot tier, bait renders, and a park icon for slots.
-    local sIconKey = if sKind == "Slingshot" then "Sling_" .. tItem.Id elseif sKind == "Bait" then "Bait_" .. tItem.Id else "Icon_Park"
+    local sStat = if sKind == "Slingshot" then `{tItem.Multiplier}x Distance` elseif sKind == "Bait" then `{tItem.Luck}x Luck`
+        elseif sKind == "Weights" then `{tItem.Training}x Training` else "Park capacity"
+    -- Blender icons: one per slingshot tier, bait renders, a park icon for slots, the dumbbell tinted per weights tier.
+    local sIconKey = if sKind == "Slingshot" then "Sling_" .. tItem.Id elseif sKind == "Bait" then "Bait_" .. tItem.Id
+        elseif sKind == "Weights" then "Icon_Weights" else "Icon_Park"
     return Card(scope, {
         Name = `Item{iTier}`,
         LayoutOrder = iTier,
@@ -132,7 +135,8 @@ local function ShopItemCard(scope, sKind: string, iTier: number, tItem)
             UI.Text(scope, { Text = sName, TextSize = 30, TextScaled = true, Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 36) }),
             UI.Text(scope, { Text = sStat, TextSize = 22, Color = Theme.Ink, NoStroke = true, Font = Theme.Body, Position = UDim2.fromOffset(10, 46), Size = UDim2.new(1, -20, 0, 24) }),
             -- Renders carry transparent padding, so draw larger than the gap; the tier chip sits on top.
-            UI.Icon(scope, { Key = sIconKey, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(142, 142) }),
+            UI.Icon(scope, { Key = sIconKey, Tint = if sKind == "Weights" then tItem.Color else nil,
+                AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 64), Size = UDim2.fromOffset(142, 142) }),
             UI.Chip(scope, { Text = `Tier {iTier}`, Color = Theme.Variants.Grey[2], AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 168), Height = 30, TextSize = 20 }),
             -- Cash button (state: Equipped / Owned / affordable / unaffordable)
             UI.Button(scope, {
@@ -236,7 +240,8 @@ local function PetCard(scope, i: number, tPet)
 end
 
 local function Shop(scope)
-    local tTabs = { { "Slingshot", "Slingshots", "Green" }, { "Bait", "Bait", "Orange" }, { "Slots", "Park Slots", "Blue" }, { "Pets", "Pets", "Pink" } }
+    local tTabs = { { "Slingshot", "Slingshots", "Green" }, { "Bait", "Bait", "Orange" }, { "Weights", "Weights", "Teal" },
+        { "Slots", "Park Slots", "Blue" }, { "Pets", "Pets", "Pink" } }
     local tTabChildren = {}
     for i, t in tTabs do
         tTabChildren[i] = UI.Button(scope, {
@@ -244,7 +249,7 @@ local function Shop(scope)
             Variant = scope:Computed(function(use) return if use(V.ShopTab) == t[1] then t[3] else "Grey" end),
             Text = t[2],
             TextSize = 26,
-            Size = UDim2.fromOffset(210, 60),
+            Size = UDim2.fromOffset(176, 60), -- five tabs across the 1000-wide modal
             LayoutOrder = i,
             OnClick = function()
                 V.ShopTab:set(t[1])

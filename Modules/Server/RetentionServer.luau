@@ -259,12 +259,13 @@ function mRetention.PreloadAsync(self)
         tBusy[oPlayer] = true
         local tResult
         if PlayerDataServer:SpendCash(oPlayer, nCost) then
-            -- Reset the run: Power, cash, slingshot, bait and the park (best dino kept).
+            -- Reset the run: Power, cash, slingshot, bait, weights and the park (best dino kept).
             -- Index, slot tier, limited dinos, passes and codes are kept.
             PlayerDataServer:SpendCash(oPlayer, PlayerDataServer:Get(oPlayer, "Cash") or 0) -- via the currency replica
             PlayerDataServer:Set(oPlayer, "Power", GameConfig.StartingPower)
             PlayerDataServer:Set(oPlayer, "Slingshot", "Twig")
             PlayerDataServer:Set(oPlayer, "Bait", "Berries")
+            PlayerDataServer:Set(oPlayer, "Weights", "BareHands")
             PlayerDataServer:Set(oPlayer, "BestDistance", 0)
             PlayerDataServer:Set(oPlayer, "Rebirths", iRebirths + 1)
             EnclosureServer:ResetForRebirth(oPlayer)

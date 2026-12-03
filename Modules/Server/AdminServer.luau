@@ -88,10 +88,13 @@ function mAdmin.PreloadAsync(self)
             end
             task.wait(2)
             oPlayer:Kick("Save reset (backup: " .. sInfo .. "). Rejoin to play as a new player.")
-        elseif sAction == "QA_Rerolls" or sAction == "QA_FillPark" or sAction == "QA_Exclusive" or sAction == "QA_Gift" or sAction == "QA_EvolveSet" then
+        elseif sAction == "QA_Rerolls" or sAction == "QA_FillPark" or sAction == "QA_Exclusive" or sAction == "QA_Gift" or sAction == "QA_EvolveSet" or sAction == "QA_Cash" then
             -- QA helpers: Studio only, so they can never hand out items in a live server.
             if not RunService:IsStudio() then return end
-            if sAction == "QA_EvolveSet" then
+            if sAction == "QA_Cash" then
+                -- 1 trillion cash for testing late-game purchases (weights, rebirth).
+                PlayerDataServer:AddCash(oPlayer, 1e12)
+            elseif sAction == "QA_EvolveSet" then
                 -- 3 matching Tiny Compys straight into the park (ignores capacity) to test evolutions.
                 local tNew = {}
                 for _ = 1, 3 do table.insert(tNew, EnclosureServer:NewDino(oPlayer, "Compy", "Tiny", "Normal")) end

@@ -194,6 +194,13 @@ def i_muscle():
             cp("Grey", (-0.95, 0, 1.0), (0.95, 0, 1.0), 0.1, 0.1)]
 
 
+def i_weights():
+    # The Weights shop track: a white dumbbell, tinted per tier in game (UI.Icon Tint), so one image serves all tiers.
+    return [bx_("White", (-0.75, 0, 1.0), (0.14, 0.5, 0.5)), bx_("White", (0.75, 0, 1.0), (0.14, 0.5, 0.5)),
+            bx_("White", (-0.5, 0, 1.0), (0.12, 0.62, 0.62)), bx_("White", (0.5, 0, 1.0), (0.12, 0.62, 0.62)),
+            cp("Grey", (-0.95, 0, 1.0), (0.95, 0, 1.0), 0.1, 0.1)]
+
+
 def _old_muscle():
     return [el("Skin", (-0.05, -0.05, 1.35), (0.42, 0.36, 0.36)),                              # bicep
             cp("Skin", (-0.6, 0, 0.75), (0.15, 0, 1.15), 0.3, 0.3),                              # upper arm
@@ -250,7 +257,7 @@ def i_evolve():
 ICONS = {"Bag": i_bag, "Gift": i_gift, "Target": i_target, "Book": i_book, "Star": i_star, "Meteor": i_meteor,
          "Potion": i_potion, "Gear": i_gear, "Wrench": i_wrench, "Cash": i_cash, "DoubleCash": i_doublecash,
          "Power": i_power, "DoublePower": i_doublepower, "Crown": i_crown, "Vault": i_vault, "Muscle": i_muscle,
-         "Speed": i_speed, "Park": i_park, "News": i_news, "Evolve": i_evolve}
+         "Speed": i_speed, "Park": i_park, "News": i_news, "Evolve": i_evolve, "Weights": i_weights}
 
 
 # per-icon camera (the book is seen from the right so its white page edge shows)

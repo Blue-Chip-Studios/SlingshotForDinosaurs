@@ -28,6 +28,7 @@ local tValues = {
     Power = 10,
     Slingshot = "Twig",
     Bait = "Berries",
+    Weights = "BareHands",
     SlotTier = 1,
     Dinos = {},
     Index = {},
@@ -79,7 +80,7 @@ local tValues = {
 
     -- Navigation
     Modal = "", -- "" | "Shop" | "Index" | "Passes" | "Offer" | "Admin" | "Reroll"
-    ShopTab = "Slingshot", -- "Slingshot" | "Bait" | "Slots" | "Pets"
+    ShopTab = "Slingshot", -- "Slingshot" | "Bait" | "Weights" | "Slots" | "Pets"
     ShopFocus = 0, -- tier to scroll to when opened from a pedestal
 
     -- Launch
