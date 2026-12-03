@@ -107,6 +107,25 @@ function UI.Corner(scope, nRadius: number)
     return scope:New("UICorner")({ CornerRadius = UDim.new(0, nRadius) })
 end
 
+-- A tiled stud pattern over a coloured face, so buttons and window headers echo the brick look of
+-- the world. UIStudTile (Assets/Exports/Icons/UIStudTile.png) is transparent except each stud's
+-- highlight, rim and drop shadow, so it works over any colour.
+local STUD_TILE = "rbxassetid://130613689119785"
+function UI.Studs(scope, props)
+    props = props or {}
+    return scope:New("ImageLabel")({
+        Name = "Studs",
+        BackgroundTransparency = 1,
+        Image = STUD_TILE,
+        ImageTransparency = props.Transparency or 0.35,
+        ScaleType = Enum.ScaleType.Tile,
+        TileSize = UDim2.fromOffset(props.Tile or 18, props.Tile or 18),
+        Size = UDim2.fromScale(1, 1),
+        ZIndex = props.ZIndex,
+        [Children] = { UI.Corner(scope, props.Radius or Theme.Radius.Button) },
+    })
+end
+
 function UI.Stroke(scope, nThickness: number, cColor: Color3?, eMode: Enum.ApplyStrokeMode?)
     return scope:New("UIStroke")({
         Thickness = nThickness,
@@ -221,6 +240,7 @@ function UI.Button(scope, props)
                 [Children] = {
                     UI.Corner(scope, Theme.Radius.Button),
                     UI.Stroke(scope, Theme.Stroke.Button),
+                    UI.Studs(scope),
                     -- Crisp top highlight band (not a soft rounded gloss).
                     scope:New("Frame")({
                         Name = "Shine",
@@ -339,6 +359,7 @@ function UI.Modal(scope, props)
                 BackgroundColor3 = tVariant[1],
                 [Children] = {
                     UI.Corner(scope, Theme.Radius.Modal),
+                    UI.Studs(scope, { Radius = Theme.Radius.Modal, Tile = 22 }),
                     -- Darker base strip along the header's bottom edge.
                     scope:New("Frame")({
                         Name = "Base",

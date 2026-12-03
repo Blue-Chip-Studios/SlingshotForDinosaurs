@@ -202,12 +202,12 @@ return function(scope, props)
                             end),
                         }),
                         -- What's New board: a dot until this update has been opened.
-                        UI.Button(scope, { Name = "News", Variant = "Orange", Text = "NEWS", TextSize = 26, Size = UDim2.fromOffset(92, 92), LayoutOrder = -2,
+                        UI.Button(scope, { Name = "News", Variant = "Orange", IconKey = "Icon_News", IconSize = 92, Size = UDim2.fromOffset(92, 92), LayoutOrder = -2,
                             Visible = bCaught,
                             Badge = scope:Computed(UpdateModals.NewsUnseen),
                             OnClick = function() Nav.Open("News") end }),
                         -- Dino evolutions (once the feature is live).
-                        UI.Button(scope, { Name = "Evolve", Variant = "Purple", Text = "EVOLVE", TextSize = 20, Size = UDim2.fromOffset(92, 92), LayoutOrder = -1,
+                        UI.Button(scope, { Name = "Evolve", Variant = "Purple", IconKey = "Icon_Evolve", IconSize = 92, Size = UDim2.fromOffset(92, 92), LayoutOrder = -1,
                             Visible = scope:Computed(function(use) return use(bCaught) and UpdateConfig.IsLive("Evolve") end),
                             Badge = scope:Computed(UpdateModals.EvolveReady),
                             OnClick = function() Nav.Open("Evolve") end }),

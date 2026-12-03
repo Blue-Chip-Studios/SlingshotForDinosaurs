@@ -152,23 +152,23 @@ return {
         Bait_AmberMosquito = 105297379203075,
         Bait_MeteorMeat = 121651359623609,
         -- HUD / pass / product icons (outlined toon renders, Assets/Blender/scripts/icons.py)
-        Icon_Bag = 128006754112758,
-        Icon_Book = 108826882497453,
-        Icon_Cash = 84102090721361,
-        Icon_Crown = 85550489389171,
-        Icon_Speed = 82566878336372,
-        Icon_DoubleCash = 82260075122915,
+        Icon_Bag = 140004715626183, -- block
+        Icon_Book = 135799591274847, -- block
+        Icon_Cash = 83492022925196, -- block
+        Icon_Crown = 106617919632195, -- block
+        Icon_Speed = 130411973842159, -- block
+        Icon_DoubleCash = 115029452280692, -- block
         Icon_DoublePower = 110062923382559,
-        Icon_Gear = 96674620702454,
-        Icon_Gift = 96613586098184,
-        Icon_Meteor = 126913879394980,
-        Icon_Muscle = 102679189623491,
-        Icon_Potion = 110536541498183,
-        Icon_Power = 70713605133785,
-        Icon_Star = 111021003107050,
-        Icon_Target = 82230488634213,
-        Icon_Vault = 135875098785893,
-        Icon_Wrench = 139649092164224,
+        Icon_Gear = 71629062417460, -- block
+        Icon_Gift = 87100163003433, -- block
+        Icon_Meteor = 96213345941364, -- block
+        Icon_Muscle = 131216187623689, -- block
+        Icon_Potion = 80933559287703, -- block
+        Icon_Power = 108901457813921, -- block
+        Icon_Star = 112599760328237, -- block
+        Icon_Target = 104850583682195, -- block
+        Icon_Vault = 87853116195879, -- block
+        Icon_Wrench = 80468300430536, -- block
         -- Shop: one slingshot per tier (ShopConfig.Slingshots Id) and the park-slots tab
         Sling_Twig = 110718978731336,
         Sling_Bamboo = 88924050468677,
@@ -179,7 +179,9 @@ return {
         Sling_Meteorite = 96561745823802,
         Sling_Crystal = 124609603993911,
         Sling_Celestial = 96635239280770,
-        Icon_Park = 107898141125354,
+        Icon_Park = 133522986782333, -- block
+        Icon_News = 104527149415951, -- block (megaphone)
+        Icon_Evolve = 123887811402656, -- block (arrow out of 3 eggs)
         -- Robux pet portraits in their mutation colours (pet cards and product images)
         Pet_GoldenRex = 109262710648617,
         Pet_CosmicPtero = 89529839969755,
