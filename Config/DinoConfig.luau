@@ -100,9 +100,9 @@ local Species: { [string]: Species } = {
     Giganotosaurus = S("Giganotosaurus", "Giganotosaurus", "Volcano", "Rare", 1200000, "Theropod", 11, "6B5A4E", "E0C9AE", "FF6A1A"),
     TRex = S("TRex", "T-Rex", "Volcano", "Legendary", 4000000, "Theropod", 12, "4E6B3A", "D8D2A8", "A83A1E"),
 
-    Pteranodon = S("Pteranodon", "Pteranodon", "SkyIslands", "Common", 2000000, "Flyer", 5, "F2A65A", "FFF1E0", "D94F70"),
+    Pteranodon = S("Pteranodon", "Pteranodon", "SkyIslands", "Common", 2000000, "Flyer", 6, "F2A65A", "FFF1E0", "D94F70"),
     Archaeopteryx = S("Archaeopteryx", "Archaeopteryx", "SkyIslands", "Rare", 6000000, "Flyer", 3.2, "3FA0E0", "F4FAFF", "F5C542"),
-    Quetzalcoatlus = S("Quetzalcoatlus", "Quetzalcoatlus", "SkyIslands", "Legendary", 20000000, "Flyer", 10, "E8E2D0", "FFFFFF", "E0503A"),
+    Quetzalcoatlus = S("Quetzalcoatlus", "Quetzalcoatlus", "SkyIslands", "Legendary", 20000000, "Flyer", 12, "E8E2D0", "FFFFFF", "E0503A"),
 
     -- Secret Mythic dinos: one per area (Biome.Mythic), a 0.4% catch luck can boost, worth 30x the
     -- area's Common. Shown as "???" in the Index until caught; sparkle aura in game.
@@ -115,7 +115,7 @@ local Species: { [string]: Species } = {
     Mamenchisaurus = S("Mamenchisaurus", "Mamenchisaurus", "Redwood", "Mythic", 450000, "Sauropod", 16, "8E4AD8", "F2E6FF", "FFB13B"),
     Regaliceratops = S("Regaliceratops", "Regaliceratops", "CrystalCaves", "Mythic", 2250000, "Quadruped", 8, "C27BFF", "F4EAFF", "3FE0FF"),
     Ceratosaurus = S("Ceratosaurus", "Ceratosaurus", "Volcano", "Mythic", 12000000, "Theropod", 12, "2E2638", "6A5A78", "FF6A1A"),
-    Hatzegopteryx = S("Hatzegopteryx", "Hatzegopteryx", "SkyIslands", "Mythic", 60000000, "Flyer", 11, "FFC531", "FFF4CC", "7A3EFF"),
+    Hatzegopteryx = S("Hatzegopteryx", "Hatzegopteryx", "SkyIslands", "Mythic", 60000000, "Flyer", 13, "FFC531", "FFF4CC", "7A3EFF"),
 }
 local MYTHIC = { Jungle = "Dracorex", Swamp = "Concavenator", TarPits = "Kosmoceratops", Badlands = "Deinocheirus", CoralCoast = "Tsintaosaurus",
     IceAge = "Yutyrannus", Redwood = "Mamenchisaurus", CrystalCaves = "Regaliceratops", Volcano = "Ceratosaurus", SkyIslands = "Hatzegopteryx" }
