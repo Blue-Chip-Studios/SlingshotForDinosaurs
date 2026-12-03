@@ -705,6 +705,7 @@ local function Admin(scope)
         -- QA helpers (the server also refuses these outside Studio).
         table.insert(tButtons, { "QA: +3 rerolls", "Blue", { Action = "QA_Rerolls" } })
         table.insert(tButtons, { "QA: fill park", "Orange", { Action = "QA_FillPark" } })
+        table.insert(tButtons, { "QA: 3 Compys (evolve)", "Purple", { Action = "QA_EvolveSet" } })
         table.insert(tButtons, { "QA: reset my save", "Red", { Action = "QA_ResetSave" } })
     end
     local tChildren = {}
@@ -754,6 +755,9 @@ return function(scope, props)
     local tBuilders = { Shop = Shop, Index = Index, Passes = Passes, Offer = Offer, Reroll = Reroll, Admin = Admin,
         Rewards = RetentionModals.Rewards, Quests = RetentionModals.Quests, Rebirth = RetentionModals.Rebirth, Gift = RetentionModals.Gift,
         Gifts = GrowthModals.Gifts, Friends = GrowthModals.Friends, StarterOffer = GrowthModals.StarterOffer }
+    local UpdateModals = require(script.Parent.Components.UpdateModals)
+    tBuilders.News = UpdateModals.News
+    tBuilders.Evolve = UpdateModals.Evolve
     local tModals = {}
     for sName, fnBuild in tBuilders do
         local oModal = fnBuild(scope)

@@ -27,6 +27,8 @@ local SocialConfig = require(ReplicatedStorage.Config.SocialConfig)
 local DinoConfig = require(ReplicatedStorage.Config.DinoConfig)
 local ExclusiveRotation = require(ReplicatedStorage.Shared.ExclusiveRotation)
 local GrowthModals = require(script.Parent.Components.GrowthModals)
+local UpdateModals = require(script.Parent.Components.UpdateModals)
+local UpdateConfig = require(ReplicatedStorage.Config.UpdateConfig)
 local AnalyticsConfig = require(ReplicatedStorage.Config.AnalyticsConfig)
 local UserInputService = game:GetService("UserInputService")
 
@@ -199,6 +201,16 @@ return function(scope, props)
                                 return math.max(3, math.floor((nHeight - 28 - nReserve + 14) / 106))
                             end),
                         }),
+                        -- What's New board: a dot until this update has been opened.
+                        UI.Button(scope, { Name = "News", Variant = "Orange", Text = "NEWS", TextSize = 26, Size = UDim2.fromOffset(92, 92), LayoutOrder = -2,
+                            Visible = bCaught,
+                            Badge = scope:Computed(UpdateModals.NewsUnseen),
+                            OnClick = function() Nav.Open("News") end }),
+                        -- Dino evolutions (once the feature is live).
+                        UI.Button(scope, { Name = "Evolve", Variant = "Purple", Text = "EVOLVE", TextSize = 20, Size = UDim2.fromOffset(92, 92), LayoutOrder = -1,
+                            Visible = scope:Computed(function(use) return use(bCaught) and UpdateConfig.IsLive("Evolve") end),
+                            Badge = scope:Computed(UpdateModals.EvolveReady),
+                            OnClick = function() Nav.Open("Evolve") end }),
                         -- Playtime gifts: countdown to the next one, or CLAIM when one is ready.
                         UI.Button(scope, { Name = "Gifts", Variant = "Gold", IconKey = "Icon_Gift", IconSize = 84, Size = UDim2.fromOffset(92, 92), LayoutOrder = 0,
                             Badge = scope:Computed(function(use) return GrowthModals.GiftsReady(use) > 0 end),

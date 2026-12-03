@@ -38,6 +38,8 @@ return {
         AdminAction = true,
         WelcomeBackCollected = true,
         Reroll = true,
+        Evolve = true,
+        NewsOpened = true,
         DailyClaim = true,
         QuestComplete = true,
         CodeRedeemed = true,

@@ -88,10 +88,19 @@ function mAdmin.PreloadAsync(self)
             end
             task.wait(2)
             oPlayer:Kick("Save reset (backup: " .. sInfo .. "). Rejoin to play as a new player.")
-        elseif sAction == "QA_Rerolls" or sAction == "QA_FillPark" or sAction == "QA_Exclusive" or sAction == "QA_Gift" then
+        elseif sAction == "QA_Rerolls" or sAction == "QA_FillPark" or sAction == "QA_Exclusive" or sAction == "QA_Gift" or sAction == "QA_EvolveSet" then
             -- QA helpers: Studio only, so they can never hand out items in a live server.
             if not RunService:IsStudio() then return end
-            if sAction == "QA_Exclusive" then
+            if sAction == "QA_EvolveSet" then
+                -- 3 matching Tiny Compys straight into the park (ignores capacity) to test evolutions.
+                local tNew = {}
+                for _ = 1, 3 do table.insert(tNew, EnclosureServer:NewDino(oPlayer, "Compy", "Tiny", "Normal")) end
+                PlayerDataServer:Update(oPlayer, "Dinos", function(t)
+                    t = t or {}
+                    for _, d in tNew do table.insert(t, d) end
+                    return t
+                end)
+            elseif sAction == "QA_Exclusive" then
                 EnclosureServer:GrantExclusive(oPlayer, if typeof(tPayload.Id) == "string" then tPayload.Id else ExclusiveRotation.Current().Id)
             elseif sAction == "QA_Gift" then
                 MonetizationServer:QAGift(oPlayer, tostring(tPayload.Pass))

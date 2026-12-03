@@ -63,6 +63,7 @@ local tValues = {
     Referrals = {},
     StarterOfferShown = 0,
     LuckyStartBought = false,
+    SeenUpdate = 0,
     DealDay = 0,
     GiftPass = "", -- pass key chosen in the Gift picker
     Pets = {}, -- [PetId] = true (owned pets)

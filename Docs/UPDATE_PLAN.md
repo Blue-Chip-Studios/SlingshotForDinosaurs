@@ -81,7 +81,7 @@ Every area up to Sky Islands is already in the game. Each week has one headline,
 | Week | Big update (Thursday) | Small updates (Mon / Sat) |
 |---|---|---|
 | 1 (launch) | Launch + LAUNCH code | Hotfixes only. Watch funnels daily. Sat: first Admin Abuse hour. |
-| 2 | **Dino evolutions:** merge 3 of a kind into the next size | Mon: new code. Sat: Evolve/Merge daily quests + weekend 2x luck. |
+| 2 | **Dino evolutions:** merge 3 of a kind into the next size (**built, switched off**: set `UpdateConfig.Features.Evolve.ReleaseAt`) | Mon: new code. Sat: Evolve/Merge daily quests + weekend 2x luck. |
 | 3 | **Christmas event:** snow skybox, Gingerbread bait, Christmas Index page with a pet milestone | Mon: "Gift a pass" banner. Sat: Frost Brachio limited window starts (notification). |
 | 4 | **Area 11: Frozen Peaks** (3 species + secret Mythic) and a new slingshot/bait tier | Mon: new daily deals. Sat: Ice Age weather twice as often for the weekend. |
 | 5 | **Park visits:** visit and like friends' parks, "most liked park" board | Mon: social quest ("Visit a friend's park"). Sat: invite reward doubled for the weekend. |
@@ -134,3 +134,15 @@ Group description (set in the group settings): "Official group for Slingshot For
 |---|---|---|
 | 2026-11-22 | Pre-launch: gifting, limited rotation, notifications, badges (pending ids), friend invites + luck, group perk, music, favourite prompt, session analytics | (launch pending) |
 | 2026-12-02 | Pre-launch growth pass: playtime gifts, daily reward auto-open + tomorrow preview + streak milestones, Index milestones, invite rewards, group chest + pet, 8 reward pets, Lucky Start, daily deal, starter pack popup, scheduled notifications, automatic weekend 2x luck, Lucky Start + 4 daily deal products created | (launch pending) |
+| 2026-12-02 | Pre-launch art + content pass: block-art dinos (all 30 reworked, meat-eaters given distinct builds), 10 secret Mythic dinos (one per area, Index now 240), block bait / slingshots / shop stands / training pads, environment pass (rimmed pools, mounds, wall details, per-area sky moods), store icon + 5 thumbnails, 20 ElevenLabs sounds (per-area ambience, dino calls, purchase/quest/index/training/meteor/rebirth) | (launch pending) |
+| 2026-12-03 | What's New board (NEWS button, auto-opens once per update for returning players, countdown to the next update, planned list, group button; `Config/UpdateConfig.luau`). **Week 2 Dino Evolutions built and switched off** (`UpdateConfig.Features.Evolve.ReleaseAt = 0`; always on in Studio) | (launch pending) |
+
+### How to ship an update with the board
+
+1. Edit `Config/UpdateConfig.luau`: bump `Id`, set `Title`, `Date`, `Items` to what shipped, set `Next` (title, `At` = unix UTC time of the next big update, teaser) and `Planned`.
+2. For a pre-built feature, set its `Features.<Name>.ReleaseAt` to the update's unix time (e.g. Evolve for week 2). It switches on by itself at that time, no republish needed after the first publish.
+3. Returning players get the board once on their next join (after the daily reward); everyone sees the NEWS dot until they open it. Read `NewsOpened` in the report to see how many saw it.
+
+### Week 2 (Dino Evolutions) is ready
+
+Merge 3 dinos of the same species, size and mutation into one of the next size (Tiny → Normal → Big → Huge → Colossal). EVOLVE button + screen, server-checked (`EvolveDino` remote), `Evolve` analytics event. To ship: set `Features.Evolve.ReleaseAt`, update the board, shout "NEW: Dino Evolutions!". **Tune before shipping:** three Tiny dinos earn 1.5x a Normal one, so evolving trades a little income for 2 free park slots; if players don't evolve, give the evolved dino a bonus (e.g. a free mutation roll) or raise the size cash multipliers. The Saturday follow-up adds Evolve quests to `QuestPool` (Track "Evolve" needs a `RetentionServer:Track` call in the EvolveDino handler).

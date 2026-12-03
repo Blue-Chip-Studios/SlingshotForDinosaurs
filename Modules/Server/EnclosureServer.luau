@@ -23,6 +23,7 @@ local PetConfig = require(ReplicatedStorage.Config.PetConfig)
 local RetentionConfig = require(ReplicatedStorage.Config.RetentionConfig)
 local SocialConfig = require(ReplicatedStorage.Config.SocialConfig)
 local ExclusiveRotation = require(ReplicatedStorage.Shared.ExclusiveRotation)
+local UpdateConfig = require(ReplicatedStorage.Config.UpdateConfig)
 
 local PlayerDataServer = require(ServerStorage.ServerModules.PlayerDataServer)
 local AnalyticsServer = require(ServerStorage.ServerModules.AnalyticsServer)
@@ -185,6 +186,70 @@ function mEnclosure.PreloadAsync(self)
     oCollectOffline = Remote:GetEvent("CollectOffline")
     oReroll = Remote:GetFunction("RerollMutation")
     oSetSetting = Remote:GetEvent("SetSetting")
+
+    -- What's New board: remember the update the player has seen (stops the auto-popup and the dot).
+    Remote:GetEvent("MarkUpdateSeen"):OnServerEvent(function(oPlayer: Player)
+        if not PlayerDataServer:IsReady(oPlayer) then return end
+        if (PlayerDataServer:Get(oPlayer, "SeenUpdate") or 0) >= UpdateConfig.Id then return end
+        PlayerDataServer:Set(oPlayer, "SeenUpdate", UpdateConfig.Id)
+        AnalyticsServer:Custom(oPlayer, "NewsOpened", UpdateConfig.Id)
+    end)
+
+    -- Dino evolutions (UpdateConfig.Features.Evolve): 3 dinos of the same species, size and mutation
+    -- merge into one of the next size. The chosen dino is kept (new size), the 2 newest matches go.
+    -- Frees 2 park slots and raises income per slot. Returns { Ok, Size?, Reason? }.
+    local tEvolveBusy: { [Player]: boolean } = {}
+    Remote:GetFunction("EvolveDino"):OnServerInvoke(function(oPlayer: Player, iDinoId)
+        if not UpdateConfig.IsLive("Evolve") then return { Ok = false, Reason = "NotYet" } end
+        if typeof(iDinoId) ~= "number" or tEvolveBusy[oPlayer] or not PlayerDataServer:IsReady(oPlayer) then
+            return { Ok = false, Reason = "Busy" }
+        end
+        tEvolveBusy[oPlayer] = true
+        local tResult = { Ok = false, Reason = "NotFound" }
+        local tDinos = PlayerDataServer:Get(oPlayer, "Dinos") or {}
+        local tKeep
+        for _, t in tDinos do
+            if t.Id == iDinoId then tKeep = t break end
+        end
+        local tSizes = DinoConfig.Sizes
+        local iSize
+        for i, t in tSizes do
+            if tKeep and t.Id == tKeep.Size then iSize = i end
+        end
+        if tKeep and iSize and iSize < #tSizes then
+            local tMatches = {}
+            for _, t in tDinos do
+                if t.Id ~= tKeep.Id and t.Species == tKeep.Species and t.Size == tKeep.Size and t.Mutation == tKeep.Mutation then
+                    table.insert(tMatches, t)
+                end
+            end
+            if #tMatches >= 2 then
+                table.sort(tMatches, function(a, b) return a.Id > b.Id end)
+                local tRemove = { [tMatches[1].Id] = true, [tMatches[2].Id] = true }
+                local sNew = tSizes[iSize + 1].Id
+                PlayerDataServer:Update(oPlayer, "Dinos", function(t)
+                    local tOut = {}
+                    for _, d in t do
+                        if not tRemove[d.Id] then
+                            if d.Id == tKeep.Id then d.Size = sNew end
+                            table.insert(tOut, d)
+                        end
+                    end
+                    return tOut
+                end)
+                PlotServer:Refresh(oPlayer)
+                AnalyticsServer:Custom(oPlayer, "Evolve", iSize + 1, AnalyticsServer:Fields(tKeep.Species, sNew, tKeep.Mutation))
+                tResult = { Ok = true, Size = sNew }
+            else
+                tResult = { Ok = false, Reason = "NeedThree" }
+            end
+        elseif tKeep then
+            tResult = { Ok = false, Reason = "MaxSize" }
+        end
+        tEvolveBusy[oPlayer] = nil
+        return tResult
+    end)
+    Players.PlayerRemoving:Connect(function(oPlayer) tEvolveBusy[oPlayer] = nil end)
 
     oResolveFull:OnServerEvent(function(oPlayer: Player, sChoice)
         if typeof(sChoice) ~= "string" then return end

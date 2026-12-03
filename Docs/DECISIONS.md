@@ -393,3 +393,8 @@ Fresh-save playthrough plus Galaxy A06, iPhone 13, iPhone 17 Pro and iPad 10th g
 - **Events:** a "METEOR STORM IN 1 MINUTE!" announcement before each weather event.
 - **Products:** all 36 products and 6 passes verified on Roblox (for sale, price matches config, image set). The limited-dino product was renamed "Limited Dino" (it was "Celestial Raptor", which would be wrong after the rotation changes).
 - Still open: flight has no wind sound and the charge sound doesn't rise; there is no SFX-only mute.
+
+## 114. What's New board and week-2 Dino Evolutions (2026-12-03)
+- **What's New** (`Config/UpdateConfig.luau`, `Gui/Components/UpdateModals.luau`): a NEWS button (dot until opened) and a board with this update's highlights, the next big update with a live countdown and a teaser, the planned list, and a group button. Returning players get it once per update Id on join, after the daily reward, through the shared popup slot. Saved as `SeenUpdate`; `NewsOpened` analytics event. Players learn in-game why to come back, not only from group shouts.
+- **Dino Evolutions** (week 2 roadmap, built ahead): 3 dinos with the same species, size and mutation merge into one of the next size; the chosen dino is kept and the 2 newest matches are removed. Server-checked `EvolveDino` remote, EVOLVE button + screen (ready groups first), `Evolve` event. Switched off in live servers until `UpdateConfig.Features.Evolve.ReleaseAt` is set (always on in Studio). Known tuning point: evolving lowers income slightly (3 Tiny = 1.5 vs 1 Normal) in exchange for 2 free slots.
+- Studio QA admin button "3 Compys (evolve)".

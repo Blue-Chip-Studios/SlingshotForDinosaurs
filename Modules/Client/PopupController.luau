@@ -19,6 +19,7 @@ local Remote = require(ReplicatedStorage.BCDKShared.Remote)
 local MonetizationConfig = require(ReplicatedStorage.Config.MonetizationConfig)
 local AnalyticsConfig = require(ReplicatedStorage.Config.AnalyticsConfig)
 local QuestPicker = require(ReplicatedStorage.Shared.QuestPicker)
+local UpdateConfig = require(ReplicatedStorage.Config.UpdateConfig)
 local DataClient = require(ReplicatedStorage.ClientModules.DataClient)
 local SocialController = require(ReplicatedStorage.ClientModules.SocialController)
 local Store = require(ReplicatedStorage.BCDKClient.LMGui.Store)
@@ -60,6 +61,15 @@ function mPopup.StartAsync(self)
     end
     task.delay(4, TryDaily)
     DataClient:Changed("FTUEStep", function() task.spawn(TryDaily) end)
+
+    -- What's New: returning players see each update's board once (after the daily reward, which
+    -- waits on the shared idle slot first). New players skip it: they're playing the update already.
+    task.delay(6, function()
+        local bReturning = (DataClient:Get("TotalLaunches") or 0) > 0 and TutorialDone()
+        if bReturning and (DataClient:Get("SeenUpdate") or 0) < UpdateConfig.Id then
+            OpenWhenIdle("News")
+        end
+    end)
 
     -- Starter pack popup.
     local tCfg = MonetizationConfig.StarterOffer

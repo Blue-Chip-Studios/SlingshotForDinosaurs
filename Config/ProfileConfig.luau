@@ -71,5 +71,7 @@ return {
         StarterOfferShown = 0, -- sessions the starter pack popup has been shown in
         LuckyStartBought = false,
         DealDay = 0, -- UTC day the daily deal was last bought
+        -- What's New board (UpdateConfig.Id last opened)
+        SeenUpdate = 0,
     },
 }
