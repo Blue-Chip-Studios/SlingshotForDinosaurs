@@ -365,10 +365,10 @@ function mWildlife.StartAsync(self)
                     local bHide = typeof(vCatch) == "Vector3" and (Vector3.new(t.vPos.X - vCatch.X, 0, t.vPos.Z - vCatch.Z)).Magnitude < 30 + t.nHeight
                     local oWant = if bHide then nil else oFolder
                     if t.oModel.Parent ~= oWant then t.oModel.Parent = oWant end
-                    -- Far animals: a quarter of the updates (they still move the same distance).
+                    -- Far animals update less often (they still move the same distance).
                     t.nAccum += nDt
                     local bNear = (t.vPos - vCam).Magnitude < CritterConfig.DetailRange
-                    if bNear or t.nAccum >= 0.25 then
+                    if bNear or t.nAccum >= (CritterConfig.FarStep or 0.1) then
                         local nStep = t.nAccum
                         t.nAccum = 0
                         if t.sFly == "Glide" then

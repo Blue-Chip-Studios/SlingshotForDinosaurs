@@ -19,13 +19,20 @@ local bMuted = false
 local tOrder: { number } = {}
 local iIndex = 0
 
+-- One live fade per sound: a new fade cancels the old one, so a fade-out that finishes late can't
+-- pause a track that has since been asked to play (that left the game silent between launches).
+local tFades: { [Sound]: Tween } = {}
+local tWant: { [Sound]: number } = {}
 local function Fade(o: Sound, nTarget: number)
+    tWant[o] = nTarget
+    if tFades[o] then tFades[o]:Cancel() end
     if nTarget > 0 and not o.IsPlaying then o:Play() end
     local oTween = TweenService:Create(o, TweenInfo.new(MusicConfig.FadeSeconds), { Volume = nTarget })
+    tFades[o] = oTween
     oTween:Play()
     if nTarget == 0 then
-        oTween.Completed:Once(function()
-            if o.Volume == 0 then o:Pause() end
+        oTween.Completed:Once(function(eState)
+            if eState == Enum.PlaybackState.Completed and tWant[o] == 0 then o:Pause() end
         end)
     end
 end
@@ -91,6 +98,21 @@ function mMusic.StartAsync(self)
     DataClient:Changed("Settings", ReadSetting)
     ReadSetting(DataClient:Get("Settings"))
     Workspace:GetAttributeChangedSignal("Weather"):Connect(Refresh)
+
+    -- Watchdog: music should never be silent unless muted. If the track that should be audible has
+    -- stopped (a missed Ended, a failed load, a race), start the next one.
+    task.spawn(function()
+        while true do
+            task.wait(3)
+            if not bMuted then
+                local o = if (Workspace:GetAttribute("Weather") or "Clear") ~= "Clear" then oStorm else oMain
+                if (tWant[o] or 0) > 0 and not o.IsPlaying then
+                    if o == oMain then NextTrack() end
+                    o:Play()
+                end
+            end
+        end
+    end)
 end
 
 return mMusic

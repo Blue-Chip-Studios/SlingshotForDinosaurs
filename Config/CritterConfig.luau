@@ -56,7 +56,8 @@ CritterConfig.MinDinoHeight = 14 -- small species (Compy, raptors) grow more so 
 CritterConfig.CritterScale = 1.7
 
 CritterConfig.ActiveRange = 380   -- an area wakes up when the camera is this close to it (studs)
-CritterConfig.DetailRange = 240   -- beyond this, animals update at a quarter rate
+CritterConfig.DetailRange = 520   -- beyond this, animals update every FarStep (the rim looks ~400 studs down the floor)
+CritterConfig.FarStep = 0.1       -- seconds between far updates (0.25 read as stutter from the rim)
 CritterConfig.MutantChance = 0.03 -- the odd Golden / Frost / Cosmic wanderer, for players to spot
 
 return CritterConfig
