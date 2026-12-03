@@ -420,3 +420,9 @@ Fresh-save playthrough plus Galaxy A06, iPhone 13, iPhone 17 Pro and iPad 10th g
 - **Ankylosaurus** (`toy_ankylo`): wide low body with bands of armour studs, side spikes and a big tail club.
 - **Sauropods** (`toy_sauro`): Brachiosaurus (neck up, front legs taller, nasal crest), Diplodocus (long low neck and whip tail), Amargasaurus (double row of neck spines), Mamenchisaurus (very long upright neck with bands).
 - Rule: any cap narrower than about half a block (radius under 0.2) disappears when voxelised, so horns, spikes and spines are at least 0.2.
+
+## 118. Big theropods, duck-bills and bird-like dinos rebuilt (2026-12-03)
+- **`toy_rex`** (T-Rex, Giganotosaurus, Yutyrannus): level back, a big head pushed forward on a thick neck, heavy thighs, a long tail balancing the head. T-Rex has a deep, wide skull and tiny arms; Giganotosaurus a longer, narrower skull, brow horns and back spikes; Yutyrannus a feather mane. The generic biped made them squat and upright.
+- **`toy_hadro`** (Parasaurolophus, Corythosaurus, Tsintaosaurus, Iguanodon): now four-legged with high hips, a long level tail and the head held up on a curved neck. Each crest is one solid shape: a thick tube, a rounded helmet, a forward horn with a bulb, and Iguanodon's thumb spikes. They had stood upright like kangaroos with thin stair-step crests.
+- **`toy_ornitho`** (Gallimimus, Therizinosaurus, Deinocheirus): long legs, long neck, small head. Gallimimus reads as an ostrich; Therizinosaurus has a pot belly, a feather coat and three huge scythe claws per arm; Deinocheirus has a tall sail-hump, a duck bill and long clawed arms.
+- Models scale to `DinoConfig` Height, so Gallimimus went from 5 to 7.5 (its long neck had shrunk the body to about 1 stud wide).

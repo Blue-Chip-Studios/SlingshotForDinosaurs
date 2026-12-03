@@ -673,6 +673,264 @@ def toy_sauro(neck="up", head=1.0, body=1.0, legs=1.0, tail=1.0, feats=(), mk=No
     return sh, joints
 
 
+def _toothy_jaw(sh, A, H, hw, hl, snout, f):
+    """Open toothy mouth under a skull at A: dark mouth slab, upper teeth one block apart, lower jaw (J)."""
+    C = TOY_CELL
+    sy = A[1] - hl - 0.85 * snout * H
+    jy = sy + 0.15
+    sh.append(bx("Mouth", (0, jy, A[2] - 1.35 * H), (1.0 * f * H, 1.05 * snout * H, 0.3 * H), group=G))
+    mz = int(math.floor((A[2] - 1.35 * H) / C))
+    y_front = A[1] - hl - 1.7 * snout * H
+    ixs = int(math.floor(1.0 * f * H / C - 0.5))
+    iy = int(math.floor((A[1] - 0.2 * H) / C))
+    while iy * C > y_front + 0.2:
+        sh.append(cells("EyeWhite", (ixs, ixs), (iy, iy), (mz, mz), G))
+        iy -= 2
+    sh.append(cells("EyeWhite", (1, 1), (iy + 1, iy + 1), (mz, mz), G))
+    sh += [bx(B, (0, jy + 0.1, A[2] - 2.0 * H), (1.15 * f * H, 1.1 * snout * H, 0.4 * H), 0.15, group=J),
+           bx("Belly", (0, jy + 0.1, A[2] - 2.25 * H), (0.95 * f * H, 0.95 * snout * H, 0.2), paint=True, group=J),
+           bx("Mouth", (0, jy + 0.3, A[2] - 1.65 * H), (0.8 * f * H, 0.8 * snout * H, 0.22), group=J)]
+    return sy
+
+
+def toy_rex(kind="trex", head=1.0, body=1.0, w=1.0, mk="stripes"):
+    """Big theropods: level back (not standing up like a kangaroo), a huge head pushed forward on a
+    thick neck, massive thighs, a long tail balancing the head, tiny or short arms.
+      trex   very deep, wide skull and jaw, tiny two-finger arms, brow knobs
+      giga   longer, narrower skull, brow horns, a ridge of back spikes, short three-finger arms
+      yuty   T-rex-like body covered in a fluffy feather mane (back, neck, tail tip)"""
+    sh = []
+    H = head
+    bc = (0, 0.7, 4.3)
+    bh = (1.45 * w, 2.1 * body, 1.3)
+    sh += [bx(B, bc, bh, 0.5),
+           bx(B, (0, bc[1] - 1.6 * body, bc[2] - 0.15), (1.35 * w, 1.1, 1.4), 0.45)]           # deep chest
+    # legs: big thighs, thick shins, wide clawed feet
+    for sx, leg in ((-1, "LegL"), (1, "LegR")):
+        x = sx * 1.2 * w
+        sh += [bx(leg, (x, 0.9, 3.3), (0.72, 1.15, 1.15), 0.35),
+               bx(leg, (x, 1.1, 1.4), (0.52, 0.52, 1.3), 0.15),
+               bx(leg, (x, 0.55, 0.22), (0.72, 1.05, 0.22), 0.1)]
+        for cx in (-0.42, 0.0, 0.42):
+            sh.append(bx("EyeWhite", (x + cx, -0.6, 0.2), (0.15, 0.15, 0.2)))
+    # neck and head, pushed forward
+    nb = (0, bc[1] - 2.5 * body, bc[2] + 0.55)
+    sh.append(bx(B, nb, (1.15 * w, 0.85, 1.1), 0.35))
+    A = (0, nb[1] - 1.55 * H, nb[2] + 0.75)
+    deep = 1.2 if kind == "trex" else 1.0
+    hw, hl, hh = (1.4 if kind == "trex" else 1.15) * H, 1.4 * H, 1.2 * deep * H
+    snout = 1.05 if kind == "trex" else 1.35
+    f = hw / (1.55 * H)
+    sh.append(bx(B, A, (hw, hl, hh), 0.35, group=G))
+    sy = A[1] - hl - 0.85 * snout * H
+    snz = A[2] - 0.2 * H
+    sh.append(bx(B, (0, sy, snz), (1.25 * f * H, 0.9 * snout * H, 0.95 * H), 0.3, group=G))
+    sh.append(bx("Accent", (0.75 * f * H, sy - 0.7 * snout * H, snz + 0.6 * H), (0.18, 0.18, 0.15), mirror=True, group=G))
+    _toothy_jaw(sh, A, H, hw, hl, snout, f)
+    eyes(sh, (hw, A[1] - 0.35 * H, A[2] + 0.35 * H), size=H, angry=True)
+    top = A[2] + hh
+    if kind == "trex":    # knobbly brow bosses
+        for sx in (-1, 1):
+            sh.append(bx("Accent", (sx * hw * 0.8, A[1] - 0.1 * H, top + 0.1), (0.32, 0.4, 0.25), group=G))
+    elif kind == "giga":  # pale horns over the eyes and a ridge along the snout
+        sh.append(S("cap", "EyeWhite", (0.95 * H, A[1] - 0.45, top - 0.1), (1.3 * H, A[1] - 0.7, top + 0.85), 0.36, 0.22, mirror=True, group=G))
+        sh.append(bx("Accent", (0, sy + 0.1, snz + 0.95 * H + 0.15), (0.32, 0.85 * snout * H, 0.2), group=G))
+    else:                 # yuty: feather crest on the head
+        for i, (x, h) in enumerate(((-0.4, 0.7), (0.0, 1.0), (0.4, 0.7))):
+            sh.append(bx("Accent", (x, A[1] + 0.5 + i * 0.1, top + h * 0.55), (0.22, 0.4, h * 0.55), group=G))
+    joints = {"Head": nb, "Jaw": (0, A[1] - 0.4 * H, A[2] - hh * 0.9), "Tail": (0, bc[1] + bh[1], bc[2])}
+    # arms
+    ax, ay, az = 1.4 * w, bc[1] - 1.9 * body, 3.6
+    if kind == "trex":
+        sh += [bx(B, (ax, ay, az), (0.28, 0.32, 0.45), 0.1, mirror=True),
+               bx("EyeWhite", (ax, ay - 0.35, az - 0.45), (0.15, 0.15, 0.15), mirror=True)]
+    else:
+        sh += [bx(B, (ax, ay, az), (0.32, 0.4, 0.55), 0.1, mirror=True),
+               bx(B, (ax + 0.05, ay - 0.55, az - 0.55), (0.28, 0.45, 0.28), 0.1, mirror=True),
+               bx("EyeWhite", (ax + 0.05, ay - 1.05, az - 0.6), (0.15, 0.2, 0.15), mirror=True)]
+    # long tail, level with the back
+    ty0 = bc[1] + bh[1]
+    y = ty0 + 0.2
+    for i, (sx_, sy_, sz_) in enumerate([(1.15, 0.9, 1.05), (0.9, 0.9, 0.82), (0.68, 0.85, 0.62), (0.48, 0.8, 0.45), (0.3, 0.65, 0.3)]):
+        y += sy_
+        sh.append(bx(B, (0, y, bc[2] + 0.15 - 0.05 * i), (sx_ * w, sy_, sz_), 0.25 if i < 3 else 0.1, group=T))
+        y += sy_ - 0.1
+    if kind == "giga":
+        for ky in (-1.6, -0.7, 0.2, 1.1, 2.0):
+            sh.append(bx("Accent", (0, bc[1] + ky, bc[2] + bh[2] + 0.3), (0.24, 0.32, 0.38)))
+        for i in range(3):
+            sh.append(bx("Accent", (0, ty0 + 1.2 + i * 1.6, bc[2] + 1.05 - 0.2 * i), (0.22, 0.3, 0.3), group=T))
+    if kind == "yuty":    # shaggy feather mane over neck, back and tail tip
+        sh += [bx("Accent", (0, bc[1] - 0.8, bc[2] + bh[2] + 0.15), (bh[0] * 0.85, bh[1] * 0.9, 0.35), 0.15),
+               bx("Accent", (0, nb[1], nb[2] + 1.0), (0.95 * w, 0.8, 0.35), 0.15)]
+        for x in (-0.5, 0.0, 0.5):
+            sh.append(bx("Accent", (x, y + 0.4, bc[2] - 0.05), (0.22, 0.75, 0.15), group=T))
+    sh.append(bx("Belly", (0, bc[1] - 1.5, bc[2] - 0.55), (bh[0] - 0.2, 1.0, bh[2] - 0.15), 0.2, paint=True))
+    marks(sh, mk, bc, bh)
+    return sh, joints
+
+
+def toy_hadro(crest="tube", head=1.0, body=1.0, mk=None):
+    """Duck-bills and Iguanodon on all fours: high hips, shorter front legs, a long level tail, the neck
+    curving up to a head held high. Each crest is one solid shape so it survives the blocks:
+      tube     Parasaurolophus: a long thick tube sweeping back from the skull
+      helmet   Corythosaurus: a tall rounded helmet on top
+      unicorn  Tsintaosaurus: a long horn pointing up and forward, with a bulb on the end
+      thumb    Iguanodon: no crest, a beak instead of a bill, big thumb spikes on the front feet
+    (The generic biped stood them upright like a kangaroo, with thin stair-step crests.)"""
+    sh = []
+    H = head
+    bc = (0, 0.9, 3.5)
+    bh = (1.55 * body, 2.3 * body, 1.3 * body)
+    sh += [bx(B, bc, bh, 0.55),
+           bx(B, (0, bc[1] + 0.9, bc[2] + 0.35), (1.45 * body, 1.3, 1.05), 0.5),                  # hips
+           bx(B, (0, bc[1] - 1.8 * body, bc[2] - 0.3), (1.3 * body, 1.0, 1.1), 0.45)]            # shoulders
+    lz = bc[2] - bh[2]
+    for name, sx in (("LegBL", -1), ("LegBR", 1)):
+        x, y = sx * 1.2 * body, bc[1] + 1.0
+        sh += [bx(name, (x, y - 0.1, lz + 0.35), (0.62, 1.0, 0.95), 0.3),
+               bx(name, (x, y, lz / 2), (0.5, 0.55, lz / 2), 0.15)]
+        for cx in (-0.3, 0.0, 0.3):
+            sh.append(bx("Belly", (x + cx, y - 0.62, 0.15), (0.12, 0.08, 0.15)))
+    for name, sx in (("LegFL", -1), ("LegFR", 1)):
+        x, y = sx * 1.0 * body, bc[1] - 2.1 * body
+        top = bc[2] - 1.0
+        sh.append(bx(name, (x, y, top / 2), (0.42, 0.45, top / 2), 0.12))
+        if crest == "thumb":   # Iguanodon thumb spike, pointing up and in
+            sh.append(S("cap", "EyeWhite", (x, y - 0.4, 0.9), (x * 0.8, y - 0.75, 1.9), 0.28, 0.2))
+        else:
+            sh.append(bx("Belly", (x, y - 0.45, 0.15), (0.3, 0.08, 0.15)))
+    # neck rising to the head
+    nb = (0, bc[1] - 2.7 * body, bc[2] + 0.2)
+    sh += [bx(B, nb, (1.0, 0.75, 0.95), 0.35),
+           bx(B, (0, nb[1] - 0.55, nb[2] + 0.8), (0.85, 0.65, 0.85), 0.3)]
+    A = (0, nb[1] - 1.35 * H, nb[2] + 1.75)
+    hw, hl, hh = 1.05 * H, 1.15 * H, 0.95 * H
+    sh.append(bx(B, A, (hw, hl, hh), 0.35, group=G))
+    if crest == "thumb":   # Iguanodon: horse-like head with a beak
+        sh += [bx(B, (0, A[1] - 1.4 * H, A[2] - 0.3 * H), (0.8 * H, 0.75 * H, 0.65 * H), 0.3, group=G),
+               bx("Accent", (0, A[1] - 2.15 * H, A[2] - 0.45 * H), (0.55 * H, 0.3 * H, 0.45 * H), 0.12, group=G)]
+    else:                  # flat, wide duck bill
+        sh += [bx(B, (0, A[1] - 1.35 * H, A[2] - 0.3 * H), (0.85 * H, 0.75 * H, 0.6 * H), 0.3, group=G),
+               bx("Belly", (0, A[1] - 2.05 * H, A[2] - 0.55 * H), (1.05 * H, 0.5 * H, 0.38 * H), 0.2, group=G)]
+    sh += [bx(B, (0, A[1] - 1.1 * H, A[2] - 0.95 * H), (0.75 * H, 0.8 * H, 0.22), 0.1, group=J),
+           bx("Mouth", (0, A[1] - 1.5 * H, A[2] - 0.72 * H), (0.7 * H, 0.45 * H, 0.06), group=G)]
+    eyes(sh, (hw, A[1] - 0.3 * H, A[2] + 0.15 * H), size=H, angry=False)
+    top = A[2] + hh
+    if crest == "tube":
+        sh += [S("cap", "Accent", (0, A[1] + 0.2 * H, top - 0.2), (0, A[1] + 3.3 * H, top + 1.5 * H), 0.66 * H, 0.52 * H, group=G),
+               S("cap", "Belly", (0, A[1] + 0.6 * H, top + 0.15), (0, A[1] + 3.0 * H, top + 1.45 * H), 0.22, 0.2, group=G, paint=True)]
+    elif crest == "helmet":
+        sh += [S("ell", "Accent", (0, A[1] - 0.05 * H, top + 0.35 * H), (0.42 * H, 1.2 * H, 1.25 * H), group=G),
+               S("ell", "Belly", (0, A[1] - 0.05 * H, top + 0.35 * H), (0.5 * H, 0.55 * H, 0.75 * H), group=G, paint=True)]
+    elif crest == "unicorn":
+        tip = (0, A[1] - 1.2 * H, top + 2.7 * H)
+        sh += [S("cap", "Accent", (0, A[1] - 0.1 * H, top - 0.2), tip, 0.4 * H, 0.3 * H, group=G),
+               S("ell", "Belly", add(tip, (0, -0.15, 0.25)), (0.55 * H, 0.6 * H, 0.5 * H), group=G)]
+    joints = {"Head": nb, "Jaw": (0, A[1] - 0.6 * H, A[2] - 0.8 * H), "Tail": (0, bc[1] + bh[1], bc[2] + 0.2)}
+    ty0 = bc[1] + bh[1]
+    y = ty0 + 0.2
+    for i, (sx_, sy_, sz_) in enumerate([(1.05, 0.9, 0.95), (0.8, 0.9, 0.75), (0.58, 0.85, 0.55), (0.38, 0.75, 0.38)]):
+        y += sy_
+        sh.append(bx(B, (0, y, bc[2] + 0.35 - 0.12 * i), (sx_, sy_, sz_), 0.2, group=T))
+        y += sy_ - 0.1
+    sh.append(bx("Belly", (0, bc[1] - 0.4, bc[2] - bh[2] + 0.15), (bh[0] - 0.25, bh[1] - 0.1, 0.25), paint=True))
+    marks(sh, mk, bc, bh)
+    return sh, joints
+
+
+def toy_ornitho(kind="galli", head=1.0, mk=None):
+    """Bird-like dinos on two long legs with a long neck and a small head.
+      galli  Gallimimus: an ostrich: slim level body, long S neck, long legs, a long tail
+      theri  Therizinosaurus: a pot belly held upright, long neck, fluffy feathers and three huge
+             scythe claws on each long arm
+      deino  Deinocheirus: a big body with a tall sail-hump, a long neck ending in a duck bill and long
+             clawed arms
+    (The generic biped gave them a short neck and stubby legs, so they read as small bipeds.)"""
+    sh = []
+    H = head
+    if kind == "galli":
+        bc, bh, leg = (0, 0.4, 4.3), (0.95, 1.7, 0.95), 1.0
+    elif kind == "theri":
+        bc, bh, leg = (0, 0.4, 3.7), (1.6, 1.6, 1.7), 0.75
+    else:
+        bc, bh, leg = (0, 0.5, 4.6), (1.45, 2.1, 1.35), 0.95
+    if kind == "theri":   # pot belly, chest higher than the hips
+        sh += [S("ell", B, bc, (bh[0], bh[1], bh[2])),
+               bx(B, (0, bc[1] - 1.0, bc[2] + 1.3), (1.15, 0.95, 1.1), 0.45)]
+    else:
+        sh.append(bx(B, bc, bh, 0.45))
+    lz = bc[2] - bh[2] * (0.55 if kind == "theri" else 0.7)
+    for sx, name in ((-1, "LegL"), (1, "LegR")):
+        x = sx * (bh[0] * 0.7)
+        sh += [bx(name, (x, bc[1] + 0.35, lz + 0.35), (0.5 * leg + 0.1, 0.75, 0.8), 0.25),
+               bx(name, (x, bc[1] + 0.55, lz / 2), (0.32 * leg + 0.05, 0.32, lz / 2), 0.1),
+               bx(name, (x, bc[1] + 0.1, 0.18), (0.45, 0.8, 0.18), 0.08)]
+        for cx in (-0.3, 0.0, 0.3):
+            sh.append(bx("Accent", (x + cx, bc[1] - 0.75, 0.16), (0.12, 0.12, 0.16)))
+    # neck: a chain of blocks up and forward
+    if kind == "theri":
+        p, step, n, r0 = (0, bc[1] - 1.45, bc[2] + 2.0), (0, -0.3, 0.6), 4, 0.6
+    elif kind == "galli":
+        p, step, n, r0 = (0, bc[1] - 1.55, bc[2] + 0.4), (0, -0.32, 0.7), 5, 0.45
+    else:
+        p, step, n, r0 = (0, bc[1] - 2.0, bc[2] + 0.6), (0, -0.45, 0.65), 4, 0.6
+    nb = p
+    for i in range(n):
+        r = r0 * (1 - 0.06 * i)
+        sh.append(bx(B, p, (r, r + 0.05, 0.45), 0.15))
+        p = add(p, step)
+    A = add(p, (0, -0.55 * H, 0.35))
+    hw = (0.62 if kind == "galli" else 0.72) * H
+    sh.append(bx(B, A, (hw, 0.75 * H, 0.62 * H), 0.25, group=G))
+    if kind == "deino":   # long duck bill
+        sh += [bx(B, add(A, (0, -1.05 * H, -0.15 * H)), (0.55 * H, 0.65 * H, 0.42 * H), 0.2, group=G),
+               bx("Belly", add(A, (0, -1.75 * H, -0.3 * H)), (0.8 * H, 0.45 * H, 0.3 * H), 0.15, group=G)]
+    else:                 # small pointed beak
+        sh.append(bx("Accent", add(A, (0, -1.0 * H, -0.15 * H)), (0.4 * H, 0.45 * H, 0.32 * H), 0.1, group=G))
+    sh += [bx(B, add(A, (0, -0.65 * H, -0.62 * H)), (0.5 * H, 0.55 * H, 0.18), 0.08, group=J),
+           bx("Mouth", add(A, (0, -0.85 * H, -0.42 * H)), (0.45 * H, 0.35 * H, 0.06), group=G)]
+    eyes(sh, (hw, A[1] - 0.1 * H, A[2] + 0.05 * H), size=0.85 * H, angry=False)
+    joints = {"Head": nb, "Jaw": add(A, (0, -0.4 * H, -0.5 * H)), "Tail": (0, bc[1] + bh[1], bc[2])}
+    # arms
+    sx0, sy0, sz0 = bh[0] * 0.85, bc[1] - bh[1] * 0.55, bc[2] + (0.9 if kind == "theri" else 0.1)
+    if kind == "galli":
+        sh += [bx(B, (sx0, sy0 - 0.2, sz0 - 0.3), (0.22, 0.25, 0.55), 0.05, mirror=True),
+               bx("Accent", (sx0, sy0 - 0.45, sz0 - 0.85), (0.15, 0.2, 0.15), mirror=True)]
+    else:
+        L = 1.3 if kind == "theri" else 1.0
+        hand = (sx0 + 0.2, sy0 - 1.2 * L, sz0 - 1.0 * L)
+        sh.append(S("cap", B, (sx0, sy0, sz0), hand, 0.42, 0.32, mirror=True))
+        dirs = ((0.0, -2.3, -1.2), (0.45, -2.0, -1.8), (-0.1, -2.5, -0.5)) if kind == "theri" else ((0.0, -1.2, -0.9), (0.35, -1.0, -1.3))
+        for d in dirs:
+            sh.append(S("cap", "EyeWhite", hand, add(hand, tuple(v * L for v in d)), 0.27, 0.2, mirror=True))
+    # tail
+    ty0 = bc[1] + bh[1]
+    y = ty0 + 0.1
+    segs = [(0.75, 0.85, 0.7), (0.55, 0.85, 0.5), (0.38, 0.8, 0.36), (0.25, 0.7, 0.25)]
+    if kind == "theri":
+        segs = segs[:3]
+    for i, (sx_, sy_, sz_) in enumerate(segs):
+        y += sy_
+        sh.append(bx(B, (0, y, bc[2] + 0.1 - (0.35 if kind == "theri" else 0.05) * i), (sx_ * bh[0] / 0.95 * 0.9, sy_, sz_), 0.15, group=T))
+        y += sy_ - 0.1
+    if kind == "galli":   # tail plume
+        sh.append(bx("Accent", (0, y + 0.3, bc[2] - 0.1), (0.35, 0.6, 0.3), 0.1, group=T))
+    if kind == "theri":   # fluffy feather coat on the back, a ruff round the neck, plumes on the arms
+        sh += [bx("Accent", (0, bc[1] + 0.2, bc[2] + bh[2] - 0.05), (bh[0] * 0.85, bh[1] * 0.85, 0.35), 0.15),
+               bx("Accent", (0, nb[1] + 0.1, nb[2] - 0.1), (0.85, 0.65, 0.45), 0.2),
+               bx("Accent", (sx0 + 0.25, sy0 - 0.4, sz0 - 0.2), (0.2, 0.6, 0.5), 0.1, mirror=True)]
+    if kind == "deino":   # tall sail-hump peaking over the hips
+        for k in range(7):
+            t = k / 6
+            h = 0.6 + 2.0 * math.sin(math.pi * (0.1 + 0.85 * t))
+            sh.append(bx("Accent", (0, bc[1] - bh[1] * 0.75 + t * bh[1] * 1.6, bc[2] + bh[2] - 0.1 + h * 0.5), (0.3, 0.3, h * 0.5)))
+        sh.append(bx("Belly", (0, bc[1] + 0.05, bc[2] + bh[2] + 0.6), (0.32, bh[1] * 0.65, 0.35), paint=True))
+    sh.append(bx("Belly", (0, bc[1] - 0.3, bc[2] - bh[2] * 0.6), (bh[0] * 0.75, bh[1] * 0.7, 0.3), 0.15, paint=True))
+    marks(sh, mk, bc, bh)
+    return sh, joints
+
+
 # ============================================================================ flyers
 
 def toy_ptero(span=1.0, crest=1.0, neck=0.0, beak=1.0):
@@ -711,7 +969,7 @@ def toy_ptero(span=1.0, crest=1.0, neck=0.0, beak=1.0):
 TOY_R = {
     "Compy": (toy_biped, dict(head=1.0, snout=0.8, hunter=False, mouth="teeth", body=0.85, w=0.8, tail=1.2, arms="normal", legs=0.85, feats=("tuft",), mk="stripes", tail_up=0.4)),
     "Velociraptor": (toy_biped, dict(head=0.95, snout=1.35, hunter=True, body=0.9, w=0.72, tail=1.55, hip=1.35, chest=0.85, arms="wings", legs=0.85, feats=("sickle", "tuft", "tail_fan"), mk="stripes", tail_up=0.5)),
-    "Parasaurolophus": (toy_biped, dict(head=0.95, snout=1.0, hunter=False, mouth="bill", body=1.05, w=1.05, neck=0.15, tail=1.0, arms="normal", feats=("tube",), mk="saddle")),
+    "Parasaurolophus": (toy_hadro, dict(crest="tube", head=1.0, body=1.0, mk="saddle")),
     "Dilophosaurus": (toy_biped, dict(head=0.95, snout=1.05, hunter=True, body=0.95, w=0.82, tail=1.2, hip=1.15, chest=0.95, arms="normal", legs=0.9, feats=("double_crest", "frill"), mk="spots")),
     "Baryonyx": (toy_biped, dict(head=0.95, snout=1.75, hunter=True, body=1.3, w=0.9, tail=1.3, hip=0.85, chest=1.0, arms="thumb", legs=0.9, mk="spots")),
     "Spinosaurus": (toy_biped, dict(head=1.0, snout=1.8, hunter=True, body=1.4, w=1.0, tail=1.45, hip=0.8, chest=1.15, arms="normal", feats=("sail",), mk=None)),
@@ -719,13 +977,13 @@ TOY_R = {
     "Ankylosaurus": (toy_ankylo, dict(head=0.95, body=1.0)),
     "Triceratops": (toy_trike, dict(head=1.1, frill=1.0, horn=1.0, body=1.0, mk=None)),
     "Protoceratops": (toy_trike, dict(style="proto", head=1.15, frill=0.8, body=0.82, mk="spots")),
-    "Gallimimus": (toy_biped, dict(head=0.85, snout=0.9, hunter=False, mouth="beak", body=0.85, w=0.8, neck=1.2, tail=1.1, arms="normal", legs=0.85, feats=("feathers",), mk="stripes")),
+    "Gallimimus": (toy_ornitho, dict(kind="galli", head=1.0, mk="stripes")),
     "Stegosaurus": (toy_stego, dict(head=0.8, plates=1.0, body=1.0)),
-    "Iguanodon": (toy_biped, dict(head=0.95, snout=1.0, hunter=False, mouth="beak", body=1.05, w=1.1, neck=0.3, tail=1.0, arms="spike", mk="stripes")),
-    "Corythosaurus": (toy_biped, dict(head=0.95, snout=0.95, hunter=False, mouth="bill", body=1.0, w=1.05, neck=0.4, tail=1.0, arms="normal", feats=("helmet",), mk="spots")),
+    "Iguanodon": (toy_hadro, dict(crest="thumb", head=1.0, body=1.05, mk="stripes")),
+    "Corythosaurus": (toy_hadro, dict(crest="helmet", head=1.0, body=1.0, mk="spots")),
     "Ouranosaurus": (toy_biped, dict(head=0.95, snout=1.0, hunter=False, mouth="bill", body=1.05, w=1.0, neck=0.3, tail=1.0, arms="normal", feats=("sail",), mk=None)),
     "Cryolophosaurus": (toy_biped, dict(head=1.0, snout=1.15, hunter=True, body=1.0, w=0.9, tail=1.15, hip=1.1, chest=1.05, arms="normal", feats=("fan_crest",), mk="stripes")),
-    "Therizinosaurus": (toy_biped, dict(head=0.85, snout=0.8, hunter=False, mouth="beak", body=1.0, w=1.15, neck=1.0, tail=0.85, arms="scythe", feats=("feathers",), mk=None)),
+    "Therizinosaurus": (toy_ornitho, dict(kind="theri", head=1.0)),
     "Brachiosaurus": (toy_sauro, dict(neck="up", head=1.15, body=1.0, legs=1.0, feats=("nasal",), mk="spots")),
     "Allosaurus": (toy_biped, dict(head=1.0, snout=1.25, hunter=True, body=1.15, w=1.0, tail=1.2, hip=1.05, chest=1.3, arms="normal", feats=("brow_horns", "snout_ridge"), mk="stripes")),
     "Styracosaurus": (toy_trike, dict(style="styraco", head=1.05, frill=0.9, body=0.95, mk=None)),
@@ -734,8 +992,8 @@ TOY_R = {
     "Kentrosaurus": (toy_stego, dict(head=0.8, plates=0.85, body=0.9, kentro=True)),
     "Amargasaurus": (toy_sauro, dict(neck="long", head=1.05, body=0.9, legs=0.85, tail=0.9, feats=("neck_spines",))),
     "Carnotaurus": (toy_biped, dict(head=1.05, snout=0.85, hunter=True, body=0.95, w=0.85, tail=1.3, hip=1.3, chest=1.0, arms="tiny", feats=("bull_horns",), mk="spots")),
-    "Giganotosaurus": (toy_biped, dict(head=1.05, snout=1.25, hunter=True, body=1.3, w=1.25, tail=1.3, hip=1.0, chest=1.75, legs=1.2, arms="normal", feats=("spikes", "brow_horns"), mk="stripes")),
-    "TRex": (toy_biped, dict(head=0.95, snout=1.25, hunter=True, body=1.15, w=1.15, tail=1.15, hip=1.05, chest=1.6, legs=1.15, arms="tiny", feats=(), mk="stripes")),
+    "Giganotosaurus": (toy_rex, dict(kind="giga", head=1.05, body=1.1, w=1.1, mk="stripes")),
+    "TRex": (toy_rex, dict(kind="trex", head=1.05, body=1.0, w=1.15, mk="stripes")),
     "Pteranodon": (toy_ptero, dict(span=1.0, crest=1.2, neck=0.0, beak=1.0)),
     "Archaeopteryx": (toy_biped, dict(head=0.95, snout=0.75, hunter=False, mouth="beak", body=0.85, w=0.8, tail=1.3, arms="wings", legs=0.8, feats=("tuft", "tail_fan", "feathers"), mk=None, tail_up=0.3)),
     "Quetzalcoatlus": (toy_ptero, dict(span=1.35, crest=0.7, neck=1.3, beak=1.3)),
@@ -745,12 +1003,9 @@ TOY_R = {
     "Concavenator": (toy_biped, dict(head=0.95, snout=1.3, hunter=True, body=1.1, w=0.9, tail=1.35, arms="normal", hip=1.15,
                                      feats=("hump", "tuft"), mk="spots")),
     "Kosmoceratops": (toy_trike, dict(style="kosmo", head=1.1, frill=1.05, horn=0.8, body=1.0, mk="stripes")),
-    "Deinocheirus": (toy_biped, dict(head=0.85, snout=1.1, hunter=False, mouth="bill", body=1.25, w=1.1, neck=0.8, tail=0.9, arms="scythe",
-                                     hip=1.2, feats=("hump", "feathers"), mk=None)),
-    "Tsintaosaurus": (toy_biped, dict(head=0.95, snout=1.0, hunter=False, mouth="bill", body=1.05, w=1.0, neck=0.3, tail=1.05, arms="normal",
-                                      feats=("unicorn",), mk="spots")),
-    "Yutyrannus": (toy_biped, dict(head=1.0, snout=1.2, hunter=True, body=1.15, w=1.1, tail=1.25, hip=1.05, chest=1.4, arms="normal",
-                                   feats=("feathers", "tuft", "snout_ridge"), mk="stripes")),
+    "Deinocheirus": (toy_ornitho, dict(kind="deino", head=1.0)),
+    "Tsintaosaurus": (toy_hadro, dict(crest="unicorn", head=1.0, body=1.0, mk="spots")),
+    "Yutyrannus": (toy_rex, dict(kind="yuty", head=1.0, body=1.0, w=1.05, mk=None)),
     "Mamenchisaurus": (toy_sauro, dict(neck="up", head=1.0, body=0.95, legs=1.0, feats=("neck_bands",), mk="stripes")),
     "Regaliceratops": (toy_trike, dict(style="regali", head=1.1, frill=1.1, nose=0.8, body=1.0, mk="spots")),
     "Ceratosaurus": (toy_biped, dict(head=1.0, snout=1.3, hunter=True, body=1.1, w=0.95, tail=1.3, hip=1.1, chest=1.2, arms="normal",

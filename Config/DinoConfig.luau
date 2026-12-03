@@ -77,7 +77,7 @@ local Species: { [string]: Species } = {
     Triceratops = S("Triceratops", "Triceratops", "TarPits", "Legendary", 250, "Quadruped", 7, "6A8FBF", "E0E8F2", "F2C14E"),
 
     Protoceratops = S("Protoceratops", "Protoceratops", "Badlands", "Common", 120, "Quadruped", 3.5, "D9A066", "F7E6CC", "8C4A2F"),
-    Gallimimus = S("Gallimimus", "Gallimimus", "Badlands", "Rare", 360, "Theropod", 5, "E8C15A", "FFF5D6", "B5651D"),
+    Gallimimus = S("Gallimimus", "Gallimimus", "Badlands", "Rare", 360, "Theropod", 7.5, "E8C15A", "FFF5D6", "B5651D"),
     Stegosaurus = S("Stegosaurus", "Stegosaurus", "Badlands", "Legendary", 1200, "Quadruped", 7, "7FA35A", "E9F0D0", "E0663A"),
 
     Iguanodon = S("Iguanodon", "Iguanodon", "CoralCoast", "Common", 600, "Ornithopod", 6, "5BA3C9", "E6F4FA", "F2D65E"),
