@@ -467,3 +467,10 @@ Launch data (3–6 Dec): D1 ~2%, 4–6 min playtime, 51% of sessions under 2 min
 - **First two minutes:** catches 2–4 pick a species not yet found in the landing area; catch 5 is Golden (first mutation).
 - **Tutorial funnel:** the Analytics Query API can't read the built-in onboarding funnel, so each new FTUE step is also logged as a regular funnel "FTUE" (FTUEServer, only when the saved step advances). Tools/AnalyticsReport.ps1 now reports players per FTUE step. Data starts with the next publish.
 Verified in Studio from a fresh save: Velociraptor, Parasaurolophus, Compy (all NEW), then Golden on catch 5; with a full park the catch replaced the weakest Compy with no card.
+
+## 125. Charge-up and flight wind sounds (2026-12-07)
+
+Two new ElevenLabs sounds (eleven_text_to_sound_v3, one take each, 17 credits each), in Assets/Exports/Audio and uploaded to the group:
+- **ChargeStretch** (106977166014411, 4 s): a slingshot band stretching. It plays while charging, and `SoundController:SetChargeLevel` raises its pitch from 0.9 to 1.25 with the charge. It replaces the old one-shot Charge sound and stops on release.
+- **Whoosh** (129735043856201, 5 s loop): flight wind. It starts at launch, follows the arc through `SetWind(sin(pi*alpha))` (volume 0.12–0.42, pitch 0.85–1.15, loudest at the top of the arc), and fades out over about 0.25 s at landing so the impact reads cleanly. A token stops a late fade from cutting the next flight.
+Verified in Studio: the stretch pitch rose 0.99→1.25 while held, and the wind went 0.29→0.42→0.03 across a flight and stopped after landing.

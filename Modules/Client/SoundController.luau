@@ -147,6 +147,80 @@ function mSound.StartAsync(self)
     end)
 end
 
+-- ===== Continuous sounds: slingshot stretch while charging, wind while flying =====
+
+local tHeld: { [string]: Sound } = {}
+local function Held(sKey: string, bLooped: boolean): Sound?
+    if tHeld[sKey] then return tHeld[sKey] end
+    local iId = AssetConfig.Sounds[sKey]
+    if not iId then return nil end
+    local o = Instance.new("Sound")
+    o.Name = sKey
+    o.SoundId = "rbxassetid://" .. iId
+    o.Looped = bLooped
+    o.Volume = 0
+    o.Parent = SoundService
+    tHeld[sKey] = o
+    return o
+end
+
+-- Rubber band stretch that tightens (rises in pitch) with the charge.
+function mSound.StartCharge(self)
+    local o = Held("ChargeStretch", false)
+    if not o then return end
+    o.TimePosition = 0
+    o.PlaybackSpeed = 0.9
+    o.Volume = 0.45
+    o:Play()
+end
+
+function mSound.SetChargeLevel(self, nCharge: number)
+    local o = tHeld.ChargeStretch
+    if o and o.IsPlaying then
+        o.PlaybackSpeed = 0.9 + 0.35 * math.clamp(nCharge, 0, 1)
+    end
+end
+
+function mSound.StopCharge(self)
+    local o = tHeld.ChargeStretch
+    if o then o:Stop() end
+end
+
+-- Wind rushing past the bait in flight. SetWind(0..1) follows the arc (loudest mid-flight).
+local iWindToken = 0
+function mSound.StartWind(self)
+    local o = Held("Whoosh", true)
+    if not o then return end
+    iWindToken += 1 -- cancels a fade-out still running from the last flight
+    o.Volume = 0
+    o.PlaybackSpeed = 0.9
+    if not o.IsPlaying then o:Play() end
+end
+
+function mSound.SetWind(self, nIntensity: number)
+    local o = tHeld.Whoosh
+    if not o or not o.IsPlaying then return end
+    local n = math.clamp(nIntensity, 0, 1)
+    o.Volume = 0.12 + 0.3 * n
+    o.PlaybackSpeed = 0.85 + 0.3 * n
+end
+
+function mSound.StopWind(self)
+    local o = tHeld.Whoosh
+    if not o or not o.IsPlaying then return end
+    iWindToken += 1
+    local iMine = iWindToken
+    -- Quick fade so the landing thud reads cleanly.
+    task.spawn(function()
+        for _ = 1, 8 do
+            if iWindToken ~= iMine then return end
+            o.Volume *= 0.6
+            task.wait(0.03)
+        end
+        if iWindToken == iMine then o:Stop() end
+    end)
+end
+
 -- Plays the species' call for a caught dino, pitched by size (bigger = deeper).
 function mSound.PlayCall(self, sSpecies: string, nSizeScale: number?)
     local nScale = nSizeScale or 1

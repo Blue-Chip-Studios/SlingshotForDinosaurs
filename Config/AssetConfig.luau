@@ -192,6 +192,8 @@ return {
     Sounds = {
         Launch = 86400273776083,
         Charge = 74016606023909,
+        ChargeStretch = 106977166014411, -- band stretch held while charging (pitch rises with charge)
+        Whoosh = 129735043856201, -- looping flight wind
         Bounce = 105105157209278,
         Perfect = 83842964434961,
         Impact = 96690035989640,

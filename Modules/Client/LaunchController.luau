@@ -274,6 +274,7 @@ local mLaunch = Module()
 local function EndFlight()
     local tF = tFlight
     tFlight = nil
+    SoundController:StopWind() -- also covers flights that end without a landing
     if tF and tF.oBait then tF.oBait:Destroy() end
     Store.Values.Flying:set(false)
     Store.Values.BounceWindowOpen:set(false)
@@ -399,6 +400,7 @@ local function OnLanded(tF: Flight)
     local tBiome = DinoConfig.GetBiome(CanyonMath.ZToMeters(vLand.Z))
     ImpactRing(vLand + Vector3.new(0, 0.3, 0), tBiome.Color)
     Burst(vLand, Color3.fromHex("D7CCC8"), 25, 1.4)
+    SoundController:StopWind()
     SoundController:Play("Impact")
     tF.oBait.Transparency = 1
     local oBaitModel = tF.oBait:FindFirstChild("BaitModel")
@@ -434,6 +436,7 @@ local function Fly(tPlan)
     Store.Values.Flying:set(true)
     Store.Values.BounceFeedback:set("")
     SoundController:Play("Launch")
+    SoundController:StartWind()
     StartFollowCam()
 
     local oStep
@@ -446,6 +449,7 @@ local function Fly(tPlan)
         local vPos, nAlpha = SegmentPoint(tF.Segment, nT)
         tF.oBait.CFrame = CFrame.new(vPos) * CFrame.Angles(nT * 7, nT * 4, 0) -- tumbling in flight
         Store.Values.LiveMeters:set(CanyonMath.ZToMeters(vPos.Z))
+        SoundController:SetWind(math.sin(math.pi * math.clamp(nAlpha, 0, 1))) -- loudest at the top of the arc
         -- Bounce windows: spawn the geyser just before, open the prompt around it.
         local bOpen = false
         local nApproach = 0
@@ -480,10 +484,12 @@ function mLaunch.BeginCharge(self)
     if not CanLaunch() or nChargeStart then return end
     nChargeStart = os.clock()
     Store.Values.Charging:set(true)
-    SoundController:Play("Charge")
+    SoundController:StartCharge() -- band stretch that tightens with the charge (replaces the old one-shot)
     task.spawn(function()
         while nChargeStart do
-            Store.Values.Charge:set(math.clamp((os.clock() - nChargeStart) / GameConfig.ChargeTime, 0, 1))
+            local nCharge = math.clamp((os.clock() - nChargeStart) / GameConfig.ChargeTime, 0, 1)
+            Store.Values.Charge:set(nCharge)
+            SoundController:SetChargeLevel(nCharge)
             task.wait()
         end
     end)
@@ -493,6 +499,7 @@ function mLaunch.Release(self)
     if not nChargeStart then return end
     local nCharge = math.clamp((os.clock() - nChargeStart) / GameConfig.ChargeTime, 0, 1)
     nChargeStart = nil
+    SoundController:StopCharge()
     Store.Values.Charging:set(false)
     Store.Values.Charge:set(0)
     if not CanLaunch() then return end
