@@ -136,7 +136,7 @@ function Section($Title, $Body, $Kind, $Note) {
 
 Section 'D1 retention by acquisition source' @{ metric = 'ForwardD1Retention'; granularity = 'OneDay'; breakdown = @('AcquisitionSource') } 'pct' 'Average over the range. Sponsored ads vs home/search/friends; compare against ad spend above.'
 Section 'D1 retention by platform' @{ metric = 'ForwardD1Retention'; granularity = 'OneDay'; breakdown = @('Platform') } 'pct'
-Section 'Onboarding funnel (step completion)' @{ metric = 'FunnelStepCompletionRate'; granularity = 'None'; breakdown = @('FunnelStep'); filter = @(@{ dimension = 'FunnelName'; values = @('Onboarding'); operation = 'In' }) } 'pct' 'Where new players drop: Joined > FirstCharge > FirstLaunch > FirstBounce > FirstCatch > FirstPlacement > FirstTrain > FirstUpgrade.'
+Section 'Onboarding funnel (players reaching each step)' @{ metric = 'FunnelUserTotalCount'; granularity = 'None'; breakdown = @('FunnelStep'); filter = @(@{ dimension = 'FunnelName'; values = @('FTUE'); operation = 'In' }) } 'num' 'Where new players drop: Joined > FirstCharge > FirstLaunch > FirstBounce > FirstCatch > FirstPlacement > FirstTrain > FirstUpgrade.'
 Section 'Purchase funnel (Prompted to Succeeded)' @{ metric = 'FunnelStepCompletionRate'; granularity = 'None'; breakdown = @('FunnelStep'); filter = @(@{ dimension = 'FunnelName'; values = @('Purchase'); operation = 'In' }) } 'pct'
 Section 'Revenue by product' @{ metric = 'ItemMonetizationRevenue'; granularity = 'None'; breakdown = @('ProductKey') } 'num'
 # Custom events: CustomEventName is filter-only, so query each event from Config/AnalyticsConfig.

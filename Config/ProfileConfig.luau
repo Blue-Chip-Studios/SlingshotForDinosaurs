@@ -34,7 +34,7 @@ return {
         Passes = {}, -- refreshed from Roblox each join
         PurchaseIds = {}, -- [PurchaseId] = unix time, receipt idempotency
         StarterPackBought = false,
-        Settings = { AutoReplace = false, AutoLaunch = false },
+        Settings = { AutoLaunch = false }, -- AskWhenFull = true brings back the park-full choice card
         -- Retention (RetentionConfig)
         DailyStreak = 0,
         LastDailyDay = 0,

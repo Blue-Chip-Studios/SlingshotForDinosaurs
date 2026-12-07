@@ -40,12 +40,14 @@ return {
     },
 
     Slots = {
-        { Slots = 6, Price = 0 },
-        { Slots = 8, Price = 2500 },
-        { Slots = 10, Price = 60000 },
-        { Slots = 12, Price = 2000000 },
-        { Slots = 15, Price = 60000000 },
-        { Slots = 18, Price = 2000000000 },
+        -- Starts at 10 (was 6): at launch the park filled within ~6 catches, before players had
+        -- seen much of the first two areas.
+        { Slots = 10, Price = 0 },
+        { Slots = 12, Price = 2500 },
+        { Slots = 14, Price = 60000 },
+        { Slots = 16, Price = 2000000 },
+        { Slots = 18, Price = 60000000 },
+        { Slots = 22, Price = 2000000000 },
     },
     VIPExtraSlots = 4,
 

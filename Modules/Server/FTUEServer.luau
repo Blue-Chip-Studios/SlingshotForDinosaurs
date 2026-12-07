@@ -35,6 +35,10 @@ function mFTUE.Reach(self, oPlayer: Player, sStep: string)
     local iCurrent = PlayerDataServer:Get(oPlayer, "FTUEStep") or 0
     if iStep > iCurrent then
         PlayerDataServer:Set(oPlayer, "FTUEStep", iStep)
+        -- Also as a regular funnel ("FTUE"): the Analytics Query API can read regular funnels but
+        -- not the built-in onboarding funnel, so this is what Tools/AnalyticsReport.ps1 reports.
+        -- Logged once per step per player (only when the saved step advances).
+        AnalyticsServer:Funnel(oPlayer, "FTUE", nil, iStep, sStep)
     end
 end
 

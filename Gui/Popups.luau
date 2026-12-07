@@ -112,6 +112,13 @@ local function RevealCard(scope)
                         Text = Field(function(t)
                             local s = Format.Meters(t.Meters) .. " · " .. DinoConfig.GetBiome(t.Meters).Name
                             if t.NewBest then s ..= " · NEW BEST!" end
+                            -- Park full (handled automatically): say what happened in one line.
+                            local tPlace = t.Placement
+                            if tPlace and tPlace.Status == "Replaced" then
+                                s ..= " · replaced your " .. ((DinoConfig.Species[tPlace.ReplacedSpecies] or {}).Name or "weakest dino")
+                            elseif tPlace and tPlace.Status == "Sold" then
+                                s ..= " · park full, sold for " .. Format.Cash(tPlace.SoldFor or 0)
+                            end
                             return s
                         end),
                         TextSize = 24,

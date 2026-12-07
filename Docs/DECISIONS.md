@@ -458,3 +458,12 @@ Simulated with the real `CatchRoller` and config tables in Studio (40k rolls per
 - Re-rendered with the rebuilt dinos (`thumbs_v5.py`, output `Assets/Exports/Thumbnails/v5`). The new T-Rex is about 2.3x as long as it is tall, so the Icon, Cosmic, Mutations and Pets shots were re-framed (head in frame, players not covered). The icon no longer uses `toy(jaw=)`, which detached the new jaw; the mouth is open in the model.
 - Set via `set_place_media.sh`. Icon image 76012206125673; previews (Launch, Cosmic, Collect, Mutations, Pets): 74382258627419, 73238171790951, 70711963412246, 100949600789043, 127338196739731.
 - Previous (v4) for rollback: icon 74675467558125; previews 125174061055581, 131364795349559, 111482075219218, 77497695618643, 89722163290961.
+
+## 124. First-session fixes from launch data (2026-12-07)
+
+Launch data (3–6 Dec): D1 ~2%, 4–6 min playtime, 51% of sessions under 2 minutes, EnclosureFullChoice 2,298 times for 188 players.
+- **Park-full is automatic:** keep the better dino, sell the other; the catch card adds "replaced your X" or "park full, sold for $Y". The choice card is opt-in (Settings.AskWhenFull, "Ask when park full" toggle); the old AutoReplace setting is retired.
+- **Bigger park:** slot tiers 10/12/14/16/18/22 (were 6/8/10/12/15/18), same prices.
+- **First two minutes:** catches 2–4 pick a species not yet found in the landing area; catch 5 is Golden (first mutation).
+- **Tutorial funnel:** the Analytics Query API can't read the built-in onboarding funnel, so each new FTUE step is also logged as a regular funnel "FTUE" (FTUEServer, only when the saved step advances). Tools/AnalyticsReport.ps1 now reports players per FTUE step. Data starts with the next publish.
+Verified in Studio from a fresh save: Velociraptor, Parasaurolophus, Compy (all NEW), then Golden on catch 5; with a full park the catch replaced the weakest Compy with no card.

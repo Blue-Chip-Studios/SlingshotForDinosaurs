@@ -121,6 +121,26 @@ local function Finalise(oPlayer: Player, tFlight: Flight)
         if bForce and sMutation == "Normal" then
             sMutation = "Golden"
         end
+        -- First two minutes: launch-day data showed half of sessions ending before 2 minutes,
+        -- often after repeat Compies. Catches 2-4 prefer a species not found yet in this area
+        -- ("NEW!" each time), and catch 5 is the player's first mutation (Golden).
+        local iLaunches = PlayerDataServer:Get(oPlayer, "TotalLaunches") or 0
+        if iLaunches >= 1 and iLaunches <= 3 then
+            local tIndex = PlayerDataServer:Get(oPlayer, "Index") or {}
+            local tUnseen = {}
+            for _, sId in tBiome.Species do
+                local bSeen = false
+                for _, tMut in DinoConfig.Mutations do
+                    if tIndex[`{sId}:{tMut.Id}`] then bSeen = true break end
+                end
+                if not bSeen then table.insert(tUnseen, sId) end
+            end
+            if #tUnseen > 0 then
+                sSpecies = tUnseen[math.random(1, #tUnseen)]
+            end
+        elseif iLaunches == 4 and sMutation == "Normal" then
+            sMutation = "Golden"
+        end
     end
 
     local tDino = EnclosureServer:NewDino(oPlayer, sSpecies, sSize, sMutation)

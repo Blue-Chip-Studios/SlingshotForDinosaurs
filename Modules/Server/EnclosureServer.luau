@@ -125,7 +125,9 @@ function mEnclosure.AddDino(self, oPlayer: Player, tDino: Dino): { [string]: any
     end
     local iWeakest, nWeakest = WeakestIndex(tDinos)
     local tSettings = PlayerDataServer:Get(oPlayer, "Settings") or {}
-    if tSettings.AutoReplace and iWeakest then
+    -- Automatic by default (the choice card interrupted half of all catches at launch):
+    -- keep the better dino and sell the other. Players can opt back in to the card (AskWhenFull).
+    if not tSettings.AskWhenFull and iWeakest then
         if DinoConfig.GetIncome(tDino) > nWeakest then
             local tOld = tDinos[iWeakest]
             PlayerDataServer:Update(oPlayer, "Dinos", function(t)
@@ -269,7 +271,7 @@ function mEnclosure.PreloadAsync(self)
     oSetSetting:OnServerEvent(function(oPlayer: Player, tPayload)
         if typeof(tPayload) ~= "table" or typeof(tPayload.Value) ~= "boolean" then return end
         local sKey = tPayload.Key
-        if sKey ~= "AutoReplace" and sKey ~= "AutoLaunch" and sKey ~= "MusicOff" then return end
+        if sKey ~= "AskWhenFull" and sKey ~= "AutoLaunch" and sKey ~= "MusicOff" then return end
         if sKey == "AutoLaunch" and not HasPass(oPlayer, "AutoLaunch") then return end
         PlayerDataServer:Update(oPlayer, "Settings", function(t)
             t = t or {}
